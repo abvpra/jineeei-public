@@ -1,0 +1,26 @@
+[Unit]
+Description=Jineeei fortnightly studies (movers, range finder, low break, pullback, My Book and radar history tests, model retests): the ones due, one at a time
+Wants=network-online.target
+After=network-online.target docker.service jineeei-jobrunner.service
+
+[Service]
+Type=oneshot
+User=jineeei
+Group=jineeei
+WorkingDirectory=/opt/jineeei
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=11h
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jineeei
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+ExecStart=/opt/jineeei/.venv/bin/jineeei weekly --set fortnightly

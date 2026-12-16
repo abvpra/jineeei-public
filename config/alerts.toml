@@ -1,0 +1,11 @@
+# Live Telegram alerts for holdings and the day's catalysts (research/live_alerts.py, run each minute by manager-watch).
+# A mute set on the Data page (table live_alert_mutes) overrides the value here.
+move_pct = 0.03           # a holding up or down this much today against its last close
+orb_minutes = 15          # the opening range: the first N minutes of the session
+max_age_min = 10          # a price older than this (or the last close) is never alerted on
+
+[mute]
+move3 = false             # holding moves ±3% today
+high52 = false            # holding makes a new 52-week high live
+low52 = false             # holding makes a new 52-week low live
+orb = false               # a Tomorrow's-catalysts stock breaks above its first-15-minute high (India)

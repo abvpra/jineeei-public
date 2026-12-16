@@ -1,0 +1,11 @@
+# Loaded by manager-firewall. The jmanager user (uid match) can reach the local proxy and the local API, nothing else; the proxy decides which
+# Anthropic hosts are reachable. Drops are logged with the prefix "jmanager-drop: " (journalctl -k | grep jmanager-drop).
+table inet jineeei_manager {
+  chain out {
+    type filter hook output priority 0; policy accept;
+    meta skuid "jmanager" oifname "lo" ip daddr 127.0.0.1 tcp dport { 8888, 8080 } accept
+    meta skuid "jmanager" oifname "lo" ip6 daddr ::1 tcp dport { 8888, 8080 } accept
+    meta skuid "jmanager" limit rate 10/minute log prefix "jmanager-drop: " level warn
+    meta skuid "jmanager" counter drop
+  }
+}

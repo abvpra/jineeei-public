@@ -1,0 +1,167 @@
+# Range finder (src/jineeei/research/range_finder.py): stocks that swing between a floor and a ceiling.
+# A screen and a study; it changes no lane and no entry. Every number here is a threshold, so it can be moved without code.
+years = 5                      # price history for the study
+
+[score]                        # all gates must pass; the score (0-100) then ranks the stocks that did
+windows = [60, 90, 120]        # sessions the range is measured over; a stock's best window counts
+range_method = "percentile"    # where the floor and ceiling come from: "minmax" (lowest / highest close: one spike sets the range),
+                               # "percentile" (the pct_lo / pct_hi percentile of the window's closes) or
+                               # "zigzag" (the median of the confirmed swing lows / swing highs, a swing = a reversal of zigzag_pct)
+pct_lo = 0.10                  # percentile method: floor = this percentile of the window's closes ...
+pct_hi = 0.90                  # ... ceiling = this one
+zigzag_pct = 0.10              # zigzag method: a reversal this big (from the last extreme) confirms a swing point
+zigzag_min_swings = 2          # zigzag method: at least this many swing lows and this many swing highs, or the stock has no range
+width_min = 0.15               # range width = ceiling / floor - 1 (of the range above), kept between these. A percentile / zigzag range is
+width_max = 0.50               # narrower than min/max by construction, so the lower end is lower than the 0.20 used for min/max
+intraday_touches = false       # count a visit when the day's low / high (not only the close) reaches a zone (still once per visit)
+gap_filter = true              # leave results days and single-day moves beyond gap_sigma out of the volatility and the variance ratio ...
+gap_sigma = 3.0                # ... (sigma = the window's median absolute deviation x 1.4826, so the gaps themselves do not inflate it)
+gap_results = true             # ... results days = the session of the filing and the next one, from the stored results dates
+zone = 0.15                    # the bottom / top zone = the lowest / highest this share of the range
+touches_min = 2                # visits to the bottom zone and to the top zone, at least this many each
+visit_gap = 3                  # sessions outside a zone that end one visit (a long stay in a zone is one visit, a one-day pop out is not a new one)
+trend_method = "endpoint"      # how "trendless" is measured, per window (a stock's trend is read over the window it is judged on):
+                               # "endpoint" = the return over trend_window sessions (C[t] / C[t-trend_window] - 1: one old close decides it, so a window that
+                               #              starts at a low or a high is marked as trending); "slope" = the least-squares slope of log close over the window,
+                               #              as the change it implies over the window; "ends" = the average of the last trend_ends_n closes over the average
+                               #              of the first trend_ends_n of the window, minus 1. The study compares them (variants trend_slope / trend_ends);
+                               #              the default changes only after that read. Do not just raise trend_max.
+trend_window = 90              # endpoint method: sessions for the return; also scales crossings_min (per 90 sessions)
+trend_ends_n = 10              # ends method: closes averaged at each end of the window
+trend_max = 0.10               # |trend| under this (a change over the window, by trend_method)
+adx_max = 25                   # ADX(14) under this
+ma = 50                        # moving average whose crossings are counted
+crossings_min = 2              # closes crossing the average within a 90-session window (scaled to the window)
+vr_q = 5                       # variance ratio horizon (days)
+vr_max = 1.15                  # variance ratio (q days vs 1 day) under this (a loose gate; 1.0 = a random walk). Below 1 the moves reverse
+vr_best = 0.6                  # the variance ratio is also a score part: 1 at or under this ...
+vr_zero = 1.3                  # ... falling to 0 at this
+vol_min = 0.025                # daily volatility (standard deviation of daily returns) between these
+vol_max = 0.05
+
+[trips]                        # round trips: how the owner trades a range (the measure that ranks the list)
+enabled = true                 # false = the old gates and score only
+tol = 0.03                     # a buy fills when a day's LOW reaches floor x (1 + tol); the sell fills on a LATER day when the HIGH reaches ceiling x (1 - tol)
+intraday = true                # fills from the day's low / high (and the open for a gap through the limit); false = closes only
+min_trips = 2                  # gate: at least this many completed trips inside the window ...
+min_gain = 0.15                # ... each with a gain of at least this after costs
+replaces = ["touches"]         # old gates the round trips take over (shown in Why not?, no longer required): any of touches, crossings, reversion
+score_full = 0.10              # score 100 = trips per month x average trip gain of this (0.10 = 10% a month of the money in the trade)
+tiebreak = 1.0                 # the old score adds up to this many points (ties between stocks with equal trips)
+split_guard = true             # a window with a split-like jump (1/2, 1/3 ... or a high / low not adjusted with the close) is left out, never ranked
+study = true                   # the study trades this rule forward (false = the old close rule)
+
+[trips.acceptance]             # jineeei range-finder --accept: the hand-checked cases (US, close of 2 Nov 2026)
+market = "US"
+as_of = "2026-11-02"
+listed = ["MDB", "ECHO", "APH"]
+below_gate = ["LEN", "ADI", "BTSG"]
+
+[weights]                      # the score's parts (each 0-1) and their weights
+touches = 0.25
+crossings = 0.15
+reversion = 0.15               # 5- and 10-day return autocorrelation (negative is good)
+vr = 0.10                      # the variance ratio (vr_best to vr_zero)
+trendless = 0.20               # |trend return| and ADX
+width = 0.10                   # best in the middle of the allowed band
+vol = 0.05
+
+[quality]                      # a stock must be liquid (in the liquid universe that day) and not loss-making, or have cash
+require_profit_or_cash = true  # trailing-4-quarter net profit >= 0, or trailing-4-quarter operating cash flow > 0
+unknown_passes = false         # no usable quarters on record: fails (fail closed)
+evaluator_not_red = true       # live list only: the Evaluator's verdict as of the latest close must not be red
+
+[levels]                       # what one click puts on the Swing watchlist
+stop_pct = 0.05                # range-break stop = a close this far below the floor
+break_up_pct = 0.05            # range broke up = a close this far above the ceiling
+days_in_range_tol = 0.02       # "days in range": sessions the closes stayed within the floor and ceiling, give or take this
+days_in_range_cap = 250
+
+[list]
+top_n = 60                     # rows kept on the live list
+evaluator_top = 80             # the best-scoring stocks the Evaluator is run on (the rest of the list needs it too, so keep this >= top_n)
+
+[study]
+stride = 21                    # a sample date every this many sessions
+horizons = [21, 42, 63]        # sessions forward: 1, 2 and 3 months
+cutoffs = [0, 50, 60, 70]      # "a high score" = score at or above this (0 = every stock that passes the gates)
+fit_share = 0.6                # first 60% of the sample dates choose the cell, the last 40% check it
+min_episodes = 30              # no verdict, and no lead, below this many stock-dates in a cell and period
+max_hold = 30                  # sessions a position is held at most before it is sold
+exec_delay = 1                 # a signal on a close is traded at the next close (0 = the same close, as the Swing desk does)
+reps = 300                     # luck-band draws
+chance_per_cell = 0.025        # share of cells expected "above" by luck in one period (the band is 95%)
+variants = ["original", "no_trips", "minmax", "percentile", "zigzag", "hard_vr", "no_gap_filter", "intraday", "closes_only", "trend_endpoint", "trend_slope", "trend_ends"]   # compared in the study (the study with the settings above is always run;
+                               # a variant equal to them is skipped). Each is the settings above with the changes under [study.variant.<name>.score]
+pool_width_band = true         # also show the same-volatility, same-width stocks that failed the other gates
+fifths = true                  # score in fifths (edges from the fit period) against how often the range held
+
+[study.variant.original]
+label = "Original gates: min/max range, width from 20%, hard variance ratio < 1.0, no gap filter, closes only"
+[study.variant.original.score]
+range_method = "minmax"
+width_min = 0.20
+vr_max = 1.0
+gap_filter = false
+intraday_touches = false
+trend_method = "endpoint"
+[study.variant.original.trips]
+enabled = false
+
+[study.variant.no_trips]
+label = "Without the round-trip gate and score (the old touches gate and score, the old close rule)"
+[study.variant.no_trips.trips]
+enabled = false
+
+[study.variant.minmax]
+label = "Range from the lowest / highest close (settings above otherwise)"
+[study.variant.minmax.score]
+range_method = "minmax"
+
+[study.variant.percentile]
+label = "Range from the 10th / 90th percentile of closes"
+[study.variant.percentile.score]
+range_method = "percentile"
+
+[study.variant.zigzag]
+label = "Range from the median swing low / swing high"
+[study.variant.zigzag.score]
+range_method = "zigzag"
+
+[study.variant.hard_vr]
+label = "Hard variance-ratio gate < 1.0 (instead of the looser gate and a score part)"
+[study.variant.hard_vr.score]
+vr_max = 1.0
+
+[study.variant.no_gap_filter]
+label = "No gap-day filter: results days and big gaps stay in the volatility and variance ratio"
+[study.variant.no_gap_filter.score]
+gap_filter = false
+
+[study.variant.intraday]
+label = "Touches from the day's low / high as well as the close"
+[study.variant.intraday.score]
+intraday_touches = true
+
+[study.variant.closes_only]
+label = "Touches counted from closes only"
+[study.variant.closes_only.score]
+intraday_touches = false
+
+[study.variant.trend_endpoint]
+label = "Trend gate = the old endpoint return over trend_window (one old close decides it)"
+[study.variant.trend_endpoint.score]
+trend_method = "endpoint"
+
+[study.variant.trend_slope]
+label = "Trend gate = regression slope of log close over the window, as the change over the window (trend_max unchanged)"
+[study.variant.trend_slope.score]
+trend_method = "slope"
+
+[study.variant.trend_ends]
+label = "Trend gate = average of the last 10 closes over the average of the first 10 of the window (trend_max unchanged)"
+[study.variant.trend_ends.score]
+trend_method = "ends"
+
+[telegram]
+near_floor_n = 10              # stocks in the daily "near floor" message

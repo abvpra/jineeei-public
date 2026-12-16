@@ -1,0 +1,50 @@
+# Broker cost models for the Trades test. Spec: claude/jineeei-trades-spec.md section 4.
+# Copy the real numbers from the contract note into each fill (they stay editable); these are the estimates
+# used for the planned quantity, the plan shadow, the paper shadows and the Exit study.
+version = 1
+
+[groww_delivery]          # India, equity delivery, NSE
+currency = "INR"
+brokerage_pct = 0.001     # 0.1% of the order value ...
+brokerage_cap = 20.0      # ... or this, whichever is lower ...
+brokerage_min = 5.0       # ... but at least this
+stt_pct = 0.001           # 0.1% on buy and on sell
+stamp_buy_pct = 0.00015   # 0.015% on buy
+exchange_pct = 0.0000297  # NSE transaction charge, each side
+sebi_pct = 0.000001       # SEBI turnover fee, each side
+ipft_pct = 0.000001       # investor protection fund, each side
+dp_base = 16.5            # depository charge: per stock per SELL DAY (two partial sells on two days pay it twice)
+dp_extra = 3.5            # plus this per stock per sell day
+gst = 0.18                # on brokerage, DP, exchange, SEBI and IPFT
+
+[groww_intraday]          # India, equity INTRADAY (bought and sold the same day), NSE: used by the news-catalyst intraday studies and paper entries
+currency = "INR"
+brokerage_pct = 0.001     # 0.1% or the cap below, whichever is lower, at least the minimum
+brokerage_cap = 20.0
+brokerage_min = 5.0
+stt_pct = 0.00025         # 0.025% on the SELL side only (stt_buy_pct = 0)
+stt_buy_pct = 0.0
+stt_sell_pct = 0.00025
+stamp_buy_pct = 0.00003   # 0.003% on buy
+exchange_pct = 0.0000297
+sebi_pct = 0.000001
+ipft_pct = 0.000001
+gst = 0.18                # on brokerage, exchange, SEBI and IPFT (no DP charge intraday)
+
+[indmoney_global]         # US via INDmoney Global Access
+currency = "USD"
+fee_pct = 0.0025          # 0.25% of the trade value ...
+fee_cap = 25.0            # ... at most this (dollars)
+gst = 0.18                # on that fee
+sec_fee_per_million = 27.8     # SEC fee on sells, dollars per million of sale value
+finra_taf_per_share = 0.000166 # FINRA trading activity fee on sells, dollars per share ...
+finra_taf_cap = 8.3            # ... at most this per trade
+
+[indmoney_direct]         # US via INDmoney Direct Access: no brokerage
+currency = "USD"
+fee_pct = 0.0
+fee_cap = 0.0
+gst = 0.18
+sec_fee_per_million = 27.8
+finra_taf_per_share = 0.000166
+finra_taf_cap = 8.3

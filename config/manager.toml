@@ -1,0 +1,104 @@
+# "Jineeei trades" AI manager (TASK 2: security layer + runner). PAPER ONLY, ALWAYS: nothing in this package can place an order anywhere
+# (tests/test_manager_no_broker.py). Portfolio accounting, fills and P&L are TASK 3; the limits below are enforced on every order, server-side.
+version = 1
+enabled = true            # false = kill switch: the runner exits, POST /api/manager/{m}/orders answers 423. The dashboard / `jineeei manager-stop`
+                          # flag in the database does the same without editing this file.
+
+[run]
+model = "opus"
+max_turns = 50            # the manager checks a shortlist of at least 8 stocks (get_stocks batches them) and searches each buy, so a run needs more turns than the first 30
+max_searches = 15         # the prompt's search budget (at least 2 searches naming the company for every buy; the guard counts them)
+thinking_tokens = 16000   # extended thinking: Claude Code's MAX_THINKING_TOKENS for a run (0 = off). The thinking text is never stored, shown or sent anywhere
+requests_check_seconds = 60   # the root timer that picks up "Run now" requests fires this often (shown on the run card)
+token_ttl_minutes = 90    # a run token expires this long after it is issued; a second use is a 409
+runtime_max_seconds = 1800
+# runs that use more than this many turns, or more than `token_alert_x` times the median tokens of the last `median_runs` runs, alert on Telegram
+token_alert_x = 2.0
+median_runs = 10
+api_base = "http://127.0.0.1:8080"
+proxy = "http://127.0.0.1:8888"      # the local allowlist proxy (tinyproxy); the Claude Code process gets HTTPS_PROXY = this
+
+[paths]                   # where the sandbox installs things (scripts/setup-manager-user.sh); the repo itself is unreadable to jmanager
+claude_bin = "claude"
+mcp_python = "/usr/bin/python3"
+mcp_script = "/opt/jineeei-manager/mcp_server.py"
+exec_script = "/opt/jineeei-manager/exec_claude.py"
+run_dir = "/run/jineeei-manager"           # /run/jineeei-manager/IN and /US: written by the root-side prepare step, read by jmanager
+
+[account]                 # fake money, per market: credited ONCE (the ledger refuses a second initial credit); the baselines start with the same amount on the same day
+start_capital = { IN = 100000.0, US = 1000.0 }
+
+[account_caps]            # how far an account's own guardrails may be set (the owner can always make them stricter than [guardrails]; never looser than this)
+max_position_pct = 20.0   # a position may be at most this % of equity, at the very most
+max_open = 15
+min_cash_pct = 5.0        # cash after a buy may be set no lower than this
+max_switches_per_week = 4
+max_orders_per_run = 10
+max_hold_days_cap = 120
+max_target_pct = 60.0
+max_stop_pct = 35.0
+start_money_max = { IN = 1000000000.0, US = 100000000.0 }   # a sanity limit on one deposit or start amount (fake money)
+models = ["opus", "sonnet"]
+
+[book]                    # TASK 3: accounting, fills, baselines, panel
+min_buy_us = 10.0         # a US buy below this many dollars is not made (insufficient cash at fill: reduce to what cash allows, else reject)
+us_units_dp = 4           # US shares are fractional to this many decimals; India trades whole shares only
+index = { IN = "NIFTY 500", US = "SPY" }   # the buy-and-hold baseline (IN falls back to NIFTY 50 when NIFTY 500 is not stored)
+revisions_per_day = 1     # a plan can be revised (target / stop / max_hold) once per position per local day
+verdict_min_trades = 30   # the manager is judged only after this many closed trades ...
+verdict_min_sessions = 60 # ... and this many sessions
+shadow_size_pct = 10.0    # the rules-only shadow buys this % of its NAV per pick (the guard's per-stock limit)
+notes_max_chars = 1500    # the Sunday review's final text kept as notes
+forecast_max_age_days = 7  # the brief drops a market forecast older than this and says "stale"
+notes_in_brief = 2        # how many of the latest review notes go into the brief (labelled model-written)
+closed_in_brief = 10      # the last this many closed trades are in the brief
+panel_ledger_rows = 300
+panel_closed_rows = 200
+panel_run_rows = 40
+
+[guardrails]              # every one is checked on the server for every order; the model is told them, never trusted to keep them
+max_position_pct = 10.0   # a position (at the last close) may be at most this % of the manager's equity
+max_open = 8              # at most this many open positions
+min_cash_pct = 10.0       # cash after a buy stays at or above this % of equity
+size_of_free_cash_pct = 25.0  # rubber sizing: a new buy may use at most this % of FREE cash (cash - reserved - the min_cash_pct floor), and never more than max_position_pct of equity
+min_order = { IN = 3000.0, US = 50.0 }   # a buy smaller than this (or under one share at the last close) is `too_small`: switch instead
+min_hold_sessions = 3     # a held stock must have been held this many sessions before a switch may sell it
+switch_hurdle_pct = 1.0   # a switch's claimed edge must beat the round-trip fees by this many points
+max_switches_per_week = 2 # per market, per ISO week
+max_turnover_pct = 40.0   # buys + sells of the last 5 sessions, as % of equity (owner overrides and plan exits are not counted)
+turnover_sessions = 5
+max_orders_per_run = 6
+no_average_down = true    # a buy of a stock that is under water needs `add_plan` set when it was first bought
+block_evaluator_red = true
+require_evaluation = false  # true: a stock with no stored Evaluator verdict is refused too
+universe = "liquid"       # the symbol must be in the market's latest liquidity universe (IN_LIQ / US_LIQ)
+max_hold_days_cap = 60
+max_target_pct = 40.0
+max_stop_pct = 25.0
+
+[gate]                    # the runner checks these before it spends a token ("no trades: data incomplete")
+min_pct = 95.0            # the market's data completeness (Data page headline) must be at least this
+core_items = ["prices", "index", "features"]   # and each of these items complete over the window (FII/DII days NSE no longer serves stay "lost" for ever: not core)
+
+[numbers]
+tolerance = 0.005         # every number in `reason` / `thesis` must match the brief or the stock data within 0.5% (the stock chat's checker)
+
+[checks]                  # the guard refuses a buy the model did not look at or search (computed from what the run was served and its stored search queries)
+require_checked = true    # `not_checked`: the buy's symbol had no get_stock / get_stocks result in this run
+require_all_parts = true  # `brief_incomplete`: no order unless this run was served every part of the brief (get_brief part 1..n)
+min_searches_per_buy = 2  # `not_searched`: fewer than this many WebSearch queries naming the company that carry more than a month, a year or "news"
+
+[citations]
+wait_seconds = 6          # a cited URL not yet seen in the uploaded transcript is awaited this long (the runner uploads as it reads)
+max_sources = 5
+
+[brief]
+reply_max_chars = 40000   # the hard limit of EVERY reply the MCP server gives the model (get_brief part, get_stock, get_stocks), measured on the exact text returned.
+                          # Claude Code writes a bigger tool result to a file the model cannot open (run #12). get_brief is paged: part 1 .. n, each under this.
+top_n = 20
+untrusted_chars = 240     # news / filing / own-note text is cut to this, angle brackets and control characters stripped
+catalysts_n = 12
+movers_n = 10
+screens_per_bucket = 6
+orders_n = 15
+mover_picks_n = 5         # Before the rally: its top picks in the brief (with the chance)

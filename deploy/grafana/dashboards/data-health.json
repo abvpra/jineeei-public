@@ -1,0 +1,204 @@
+{
+  "uid": "jineeei-health",
+  "title": "Jineeei — Data health",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-60d",
+    "to": "now"
+  },
+  "refresh": "15m",
+  "tags": [
+    "jineeei"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Rows ingested per trading day",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "jineeei-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "jineeei-pg"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT trade_date::timestamp AS time, market, rows FROM v_daily_coverage WHERE $__timeFilter(trade_date::timestamp) ORDER BY 1"
+        }
+      ],
+      "options": {
+        "xField": "time",
+        "stacking": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Latest gap check",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "jineeei-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "jineeei-pg"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT DISTINCT ON (market) market, checked_at, window_from, window_to, ok, cardinality(missing_sessions) AS missing_sessions, (SELECT count(*) FROM jsonb_object_keys(missing_symbols)) AS days_with_missing_symbols FROM gap_reports ORDER BY market, checked_at DESC"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Collector runs (latest 50)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "jineeei-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "jineeei-pg"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT started_at, collector, target_date, status, rows, round(extract(epoch FROM finished_at-started_at)::numeric,1) AS secs, message FROM ingest_runs ORDER BY id DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ok": {
+                        "color": "green"
+                      },
+                      "error": {
+                        "color": "red"
+                      },
+                      "not_published": {
+                        "color": "orange"
+                      },
+                      "empty": {
+                        "color": "orange"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "title": "FII vs DII net flow (₹ cr)",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "jineeei-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "jineeei-pg"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT trade_date::timestamp AS time, sum(net_cr) FILTER (WHERE category='FII') AS fii, sum(net_cr) FILTER (WHERE category='DII') AS dii FROM fii_dii_flows WHERE $__timeFilter(trade_date::timestamp) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "options": {
+        "xField": "time"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Liquidity universes (latest snapshot)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "jineeei-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "jineeei-pg"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT universe, max(as_of) AS as_of, count(*) FILTER (WHERE as_of = (SELECT max(as_of) FROM universe_snapshots s2 WHERE s2.universe = s.universe)) AS members, count(DISTINCT as_of) AS days_built FROM universe_snapshots s GROUP BY universe ORDER BY universe"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+[Unit]
+Description=Jineeei one-off: minute bars of every catalyst day 1 (and a random control) over Groww's history, then the minute-bar study (resumable; started by update.sh)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=jineeei
+Group=jineeei
+WorkingDirectory=/opt/jineeei
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=6h
+Nice=10
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jineeei
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+ExecStart=/opt/jineeei/.venv/bin/jineeei news-minute-sync --study

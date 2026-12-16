@@ -1,0 +1,33 @@
+[Unit]
+Description=Jineeei job runner (runs the jobs and studies the dashboard queues, one at a time)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=jineeei
+Group=jineeei
+WorkingDirectory=/opt/jineeei
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/jineeei/.venv/bin/jineeei job-runner
+Restart=always
+RestartSec=10
+# A study can be large; this unit's cap keeps one runaway job from taking the database and the page down with it.
+MemoryMax=8G
+# hardening (the jobs it starts inherit it)
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jineeei
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

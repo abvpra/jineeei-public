@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei catalyst-intraday paper test scoring, India: 15:50 IST (after the 15:45 minute bars)
+
+[Timer]
+OnCalendar=Mon..Fri 15:50 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

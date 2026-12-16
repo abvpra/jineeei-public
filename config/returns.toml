@@ -1,0 +1,64 @@
+# The 2-week return objective (research/returns.py). Models predict the 10-session return (not "+10% before -5%"), are ranked by the predicted
+# median, and are judged on held-out weeks by the top-5 basket's return after costs against random liquid stocks and the most volatile stocks.
+# Nothing here switches the live Recommended order: that needs the new model to pass on held-out weeks (verdict "passed" in several consecutive weekly
+# runs) AND your approval: `jineeei observe --approve returns` (stored in the database; or approved = true below).
+version = 1
+
+[label]
+horizon = 10                  # sessions: the label is close(session 10) / open(next session) - 1 - cost
+target = "ret10_x"            # what the models predict: ret10_x (minus the benchmark's return over the same days) | ret10
+version = 2                   # the label recipe: stored rows with an older version are re-labelled by the next observe run (v2 = the benchmark over the stock's own entry and exit dates, same cost both sides)
+# The benchmark's return = its close on the stock's session-10 date / its OPEN on the stock's entry date - 1 - the same round-trip cost the stock pays. Dates must match exactly:
+# a day the benchmark has no row for gives no benchmark for that window (never a stale close). If only the open is missing, the benchmark's previous close stands in (counted in the audit).
+
+[benchmark]
+IN = "NIFTY 500"              # an index_daily name
+US = "SPY"                    # adjusted prices
+
+[cost]                        # round-trip cost taken off every label (a fraction of the trade), per market
+IN = 0.0035
+US = 0.0010
+
+[models]
+kind = "auto"                 # auto (LightGBM when installed, else the numpy models) | lgbm | numpy
+quantiles = [0.1, 0.5, 0.9]   # the 10-90 range shown on the page is the first and last
+rank_by = "median"            # median: order by the predicted median | per_risk: predicted median / (predicted 90th - 10th percentile)
+min_spread = 0.005            # per_risk: the spread is never taken below this (a fraction)
+max_rows = 150000             # training rows per fold (a random sample, time order kept)
+winsor = 0.005                # the mean model trains on labels clipped at this tail share (the quantile models use the raw labels)
+
+[numpy]                       # the fallback when LightGBM is not installed (pure numpy)
+max_rows = 40000              # training rows per fold for these models (the quantile fits are iterative)
+ridge = 30.0
+iters = 15                    # IRLS steps of the linear quantile fits
+eps = 0.002
+
+[lgbm]
+leaves = 7
+rounds = 150
+learning_rate = 0.05
+min_leaf = 300
+l2 = 10.0
+
+[walk]
+purge_sessions = 10           # training rows end this many sessions before a test month starts (the label looks 10 sessions ahead)
+test_months = 12
+min_train_days = 60
+min_ic_rows = 10              # stocks on a day before its rank correlation counts
+
+[judge]
+top_k = 5                     # the weekly basket: the 5 best by the ranking score
+step = 5                      # sessions between baskets (weekly)
+min_weeks = 20                # held-out weeks before a verdict is shown
+reps = 300                    # paired bootstrap draws over the held-out weeks, and random baskets per week
+confidence = 0.8              # a baseline is beaten only when this share of bootstrap draws favour the model on the basket mean
+deciles = 10
+coverage_nominal = 0.8        # the 10-90 range should hold 80% of outcomes
+coverage_tol = 0.1            # reported as "too narrow / too wide" outside nominal +- this
+required = ["random", "volatility"]   # a pass means beating each of these on BOTH the mean and the median basket return
+require_current = false       # true: also beat the current model's order
+seed = 20261113
+
+[approval]
+approved = false              # your switch for the live order. Easier: `jineeei observe --approve returns` / `--revoke returns` (database; it overrides this line)
+approved_on = ""              # the date you approved (YYYY-MM-DD); the console sets it

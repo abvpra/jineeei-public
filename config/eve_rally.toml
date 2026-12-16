@@ -1,0 +1,35 @@
+# "Rally the day before results" study (src/jineeei/research/eve_rally.py).
+# Spec: claude/jineeei-eve-rally-spec.md (Project docs). A study only: it reads history, changes no lane and no entry.
+years = 5                      # price history
+fit_share = 0.6                # first 60% of the events (by T0 date) choose, the last 40% check
+min_events = 30                # no verdict, and no lead, below this many events in a cell and period
+reps = 300                     # luck-band draws (random liquid stocks over the same days)
+drifts = [5, 20]               # sessions after T0 for the drift and for the trades that hold on
+thresholds = [0.02, 0.03, 0.05]    # X: T-1 return minus the market's (median liquid stock) that day, at least this
+volume_multiples = [1.5, 2.0]      # V: T-1 volume at least this many times its 20-session average
+flat = 0.01                    # "eve-flat" control: |T-1 excess return| under this
+momentum_top = 0.5             # factor (c): 12-1 momentum at or above this rank share of the day's liquid stocks
+chance_per_cell = 0.025        # share of cells expected "above" by luck alone in one period (the band is 95%)
+
+[evaluator]                    # factors (a) not red and (e) no pending dilution (D1), as of the T-1 close
+recompute = true               # stored evaluation of that day if there is one, else evaluate it as of that day
+max_dates = 1500               # most distinct T-1 days to recompute (a guard on run time); the rest count as "not evaluated"
+
+[sessions]                     # local exchange hours: a release before open = pre-open, to close = market hours, after = after close
+[sessions.IN]
+tz = "Asia/Kolkata"
+open = "09:15"
+close = "15:30"
+[sessions.US]
+tz = "America/New_York"
+open = "09:30"
+close = "16:00"                # early-close days (1 pm) are not modelled
+
+[india]                        # NSE announcements (news_items, kind filing) that are the results release itself
+match_days = 1                 # the announcement is looked for from the day before to the day after the stored filing date
+include = ["financial result", "outcome of board meeting", "integrated filing", "results"]
+exclude = ["intimation", "schedule", "newspaper", "trading window", "analyst", "investor meet", "conference call", "earnings call",
+           "transcript", "audio", "recording", "presentation", "press release", "clarification", "postponement"]
+
+[breakdown]
+sectors = 8                    # largest sectors shown

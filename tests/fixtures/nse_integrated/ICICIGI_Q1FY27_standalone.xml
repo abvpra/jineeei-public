@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trimmed from NSE Integrated Filing XBRL (integrated_ICICIGI_Q1FY27_standalone); via github.com/Aman4563/finresearch (MIT). Only no-dimension duration facts used by the parser, plus one segment decoy. -->
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:in-capmkt="http://www.sebi.gov.in/xbrl/2025-05-31/in-capmkt">
+ <xbrli:context id="OneD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">X</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+ <in-capmkt:PremiumEarned contextRef="OneD" decimals="-5">59500400000</in-capmkt:PremiumEarned>
+ <in-capmkt:ProfitLossAfterTax contextRef="OneD" decimals="-5">4031700000</in-capmkt:ProfitLossAfterTax>
+ <in-capmkt:BasicAndDilutedEPSBeforeExtraordinaryItemsNetOfTaxExpenseForThePeriodNotToBeAnnualized contextRef="OneD" decimals="-5">8.08</in-capmkt:BasicAndDilutedEPSBeforeExtraordinaryItemsNetOfTaxExpenseForThePeriodNotToBeAnnualized>
+ <in-capmkt:BasicAndDilutedEPSAfterExtraordinaryItemsNetOfTaxExpenseForThePeriodNotToBeAnnualized contextRef="OneD" decimals="-5">8.08</in-capmkt:BasicAndDilutedEPSAfterExtraordinaryItemsNetOfTaxExpenseForThePeriodNotToBeAnnualized>
+</xbrli:xbrl>

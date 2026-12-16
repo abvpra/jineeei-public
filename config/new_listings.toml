@@ -1,0 +1,19 @@
+# New listings: lock-up estimates (spec: claude/jineeei-new-listings-spec.md section 2.5). Dates are estimates from typical
+# rules; the prospectus can differ. They are stored with estimated = true and shown as estimates.
+version = 1
+
+[us]
+lockup_days = [180]                 # calendar days after listing (typical IPO lock-up)
+
+[in]
+# SEBI typical: anchor investors 50% at +30 days and the rest at +90; pre-IPO non-promoter holders 6 months; promoters 18 months.
+anchor_30 = 30
+anchor_90 = 90
+pre_ipo_months = 6
+promoter_months = 18
+
+[lane]
+top = 5                              # picks per market per night in the "New listings" lane
+active_days = 14                     # how long a pick stays in the pool
+min_age = 20
+hold_sessions = 20                   # a lock-up expiry inside this many sessions keeps a stock from being the wildcard

@@ -1,0 +1,12 @@
+# Focus plan section 7: `jineeei verdicts --market IN|US` runs these history studies in this order, each in its own process.
+# A weekly or manual command, not nightly. The Research > Verdicts page warns when a verdict is older than stale_days.
+stale_days = 30
+steps = ["entry_timing", "exit_study", "mover_model", "results_study", "eve_rally", "new_listings", "integrated_gate", "observe", "world_leadlag", "news_catalyst"]
+years = 5                      # price history for entry timing, the Exit study and the results study
+mover_horizon = 10             # sessions: the mover model's recipe (mover_in_10 / mover_us_10)
+
+[date_check]                   # US: is the stored results date the earnings release (8-K item 2.02) and not the 10-Q filed weeks later?
+since_years = 3
+min_quarters = 100             # fewer matched quarters than this: no verdict
+min_earlier_share = 0.6        # confirmed when at least this share of stored dates are before the 10-Q filing date, ...
+min_median_gap = 1             # ... and the median gap is at least this many days

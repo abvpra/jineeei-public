@@ -1,0 +1,54 @@
+# Recommended stocks: how late is a stock? (hub plan, phase A). Everything here is read at the last close only.
+# Once the Entry timing study has run and the owner approves its proposal, an approved config/entry.toml overrides
+# [stage] and [hint] (see stage.load_config); nothing here changes a pick's rank, only what the page, Trades and
+# Telegram say about it.
+version = 2                # 2: Early needs a 5-day return of at least 0; Falling and Rebound stages (10 Nov 2026)
+
+[stage]
+move_day_ret = 0.03        # a day up at least this much counts as a "move day"
+breakout_days = 20         # a close above the prior N closes counts as a breakout day
+early_sessions = 2         # Early = a breakout or move day within this many sessions (today counts as the first) ...
+early_min_ret5 = 0.0       # ... and a 5-day return of at least this (a fresh up-move: never a stock that is down on the week)
+falling_ret5 = -0.08       # Falling = a 5-day return at or under this ...
+falling_ret10 = -0.12      # ... or a 10-day return at or under this
+rebound_day_ret = 0.05     # Rebound = a falling stock (now, or at the previous close) with an up day of at least this ...
+rebound_ma_days = 5        # ... or a close back above its average of this many closes (including today)
+running_ret5 = 0.08        # Running from a 5-day return of this
+late_ret5 = 0.15           # Late above this 5-day return ...
+late_ret10 = 0.25          # ... or this 10-day return ...
+late_rsi2 = 90             # ... or a 2-day RSI above this, once the 5-day return is at least `late_rsi_min_ret5` ...
+late_rsi_min_ret5 = 0.08   # (a breakout day alone always lifts the 2-day RSI; that is Early, not Late)
+late_circuit_sessions = 3  # ... or an upper-circuit close in this many sessions (India only)
+circuit_ret = 0.045        # a close at the day's high after a gain of at least this is read as an upper circuit
+
+[hint]
+limit_below = 0.025        # "wait" hint: a limit this far below the last close
+limit_valid_sessions = 5   # ... valid for this many sessions
+running = "wait"           # what to say for Running: wait | skip | buy_open
+late = "skip"              # what to say for Late: wait | skip | buy_open
+falling = "knife"          # what to say for Falling: knife ("Wait: falling knife", no limit; names the approved E3 / E7 rule if there is one) | wait | skip | buy_open
+rebound = "wait"           # what to say for Rebound: wait (a limit below the last close) | knife | skip | buy_open
+
+[integrated]               # hub plan phase F: LightGBM on the pool's inputs PLUS the studies' (mover table: breakout/volume detail,
+                           # results-date and reaction fields, sector strength, history length). A challenger, judged on held-out months.
+enabled = true
+approved = true            # owner approved 31 Oct 2026: it takes over `ensemble` ONLY while its gate passes (see Recommended > models)
+held_out_months = 6        # the last months of the out-of-sample window; chosen on nothing, read once by the gate
+min_weeks_held_out = 20
+
+[exclude]                  # PR C, 24 Nov 2026: paper shows Late -5.7% (IN) / -7.1% (US) with 94% stopped, Falling -7.3% (US)
+enabled = true             # the Recommended top 10 (the list behind the page, the Trades buy day and Telegram) leaves these stages out; they stay in the pool
+stages = ["late", "falling"]   # stage names of [stage] above; set enabled = false to bring them back
+
+[diversify]                # focus plan follow-up 2 Nov 2026: no more than this many stocks of one sector at the top of the list
+enabled = true             # pool_eval.recommended_top is the one list behind the page, the Trades buy day and Telegram
+top5_per_sector = 2        # at most this many of one sector in the top 5 ...
+top10_per_sector = 3       # ... and in the top 10 (a stock skipped for this moves down and is marked "sector cap")
+                           # the sector is movers.sectors_map: the latest stored sector (US: industry); a stock with none is never capped
+
+[volatility]               # follow-up 2 Nov 2026: what most picks reduce to is "the most volatile stocks"; test against that on purpose
+baseline_cols = ["volat", "vol20"]   # the "most volatile" baseline: the mean of these columns' within-day ranks; same weekly top 5 and the same
+                                     # +10% / -5% / 20-session rule and months as every model in "How each model did"
+driver_features = ["volat", "vol20", "mk_low_vol", "idx_vol20"]   # the volatility feature group (the labels shown in "What drives it")
+driver_top = 5             # look at this many stocks at the top of the Recommended list ...
+driver_min = 4             # ... and warn when this many have a volatility feature as their strongest driver

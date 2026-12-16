@@ -1,0 +1,47 @@
+[Unit]
+Description=Jineeei AI manager, India (manual run: Run now): paper only, sandboxed Claude Code
+Wants=network-online.target
+After=network-online.target jineeei-web.service tinyproxy.service jineeei-manager-firewall.service
+Requires=jineeei-manager-firewall.service
+
+[Service]
+Type=exec
+User=jmanager
+Group=jmanager
+Environment=HOME=/home/jmanager
+WorkingDirectory=/home/jmanager
+# the run directory: /run/jineeei-manager-in (owned by jmanager, removed after the stop steps)
+RuntimeDirectory=jineeei-manager-in
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=no
+# 1) root-side: kill switch, data gate, run row, one-time token (as the jineeei user), files installed root-owned. A blocked run leaves no run.json and
+#    step 2 then does nothing.
+ExecStartPre=+/opt/jineeei-manager/bin/manager-prepare IN manual
+# 2) the sandboxed Claude Code run, as jmanager
+ExecStart=/usr/bin/python3 /opt/jineeei-manager/exec_claude.py /run/jineeei-manager-in
+# 3) root-side: closes the run in the database, sends the Telegram alerts, removes the token files (runs after a timeout or a kill too)
+ExecStopPost=+/opt/jineeei-manager/bin/manager-finish IN
+RuntimeMaxSec=1800
+TimeoutStopSec=120
+MemoryMax=2G
+TasksMax=256
+# hardening: the jmanager user sees no repo, no .env, no other home
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/jmanager
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=-/opt/jineeei -/var/lib/jineeei -/etc/jineeei

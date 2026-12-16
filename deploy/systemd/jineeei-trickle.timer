@@ -1,0 +1,13 @@
+[Unit]
+Description=Jineeei India fundamentals: a slow slice every 15 minutes
+
+[Timer]
+OnBootSec=10min
+OnActiveSec=2min
+OnUnitInactiveSec=15min
+# not Persistent: a missed slice is not worth a catch-up run (the next one comes in 15 minutes)
+Persistent=false
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

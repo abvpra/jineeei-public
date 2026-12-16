@@ -1,0 +1,11 @@
+[Unit]
+Description=Jineeei India data gathering (prices, corporate actions, news, FII/DII, gap check) schedule
+
+[Timer]
+OnCalendar=Mon..Fri 18:00 Asia/Kolkata
+OnCalendar=Mon..Fri 21:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

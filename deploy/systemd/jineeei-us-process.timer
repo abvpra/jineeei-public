@@ -1,0 +1,11 @@
+[Unit]
+Description=Jineeei US data processing (Marks, paper lists, features, Recommended pool, signals) schedule
+
+[Timer]
+OnCalendar=Tue..Sat 07:00 Asia/Kolkata
+OnCalendar=Tue..Sat 10:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

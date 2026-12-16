@@ -1,0 +1,243 @@
+# Lane registry: every source that can put a stock in front of the owner, and how far it is trusted.
+# Focus plan 2026-11-02 (claude/jineeei-focus-plan-2026-11-02.md), section 1.
+#
+#   trusted       above the luck band on held-out / check data after costs, and the owner approved it
+#   lead          above the band, but many variants were tried or it is not confirmed
+#   experimental  untested, or inside the band
+#   failed        below the band, or dropped by the live review (config [review])
+#
+# The statuses below are the STARTING statuses, seeded from the real-data studies named in `evidence`, and applied on the
+# owner's instruction of 2026-11-02 (`approved_by_owner`). Every later change is the owner's, made with
+# `jineeei lanes --set <lane> --status ... --reason ...` or on the Recommended page, and is logged in the lane_log table
+# (who, when, why); the latest log row wins over this file. Studies and the live review only PROPOSE. The file itself is never
+# edited by the program, so a server `git pull` cannot conflict with a status change.
+#
+# A lane that exists in the code but not here is added as `experimental` ("unregistered") so it can never be trusted by omission.
+# Not registered on purpose: the `fingerprint` rule (a learned combination, never picked from) and `post_results_weak` (an avoid list).
+#
+# Lane id = <market>:<key>, e.g. IN:rule:momentum. `markets` defaults to both. Evidence fields are copied from the studies' own
+# readings (never estimated): study, reading (the Project doc), check_avg_trade (per trade, after costs), luck_band [low, high],
+# trades, note.
+version = 0
+
+[status]
+default = "experimental"
+
+[trade_default]
+lanes_allowed = ["trusted"]     # which statuses Trades buy days take (the Trades setting overrides this)
+
+# The live review (focus plan section 4): after this many closed trades of a lane it proposes a status; the owner approves.
+[review]
+every_closed = 30
+min_each = 20                   # closed paper AND control trades needed for a verdict; fewer = "no verdict", nothing proposed
+objective = "returns"           # "returns" (default): the review judges the paper lists on the 2-week return (hold 10 sessions after costs: mean AND median vs the random
+                                # control of the same lists and the most volatile stocks); "touch" = the old exit-rule trade (+10% before -4%) against the luck band
+min_lists = 20                  # returns: paper lists (and control lists) with a 10-session result needed for a verdict
+use_volatility_baseline = true  # a lead is only proposed for trusted when it is also above picking the most volatile stocks (the latest pool run's baseline)
+
+# ----------------------------------------------------------------------------- Movers rules
+[[lane]]
+key = "rule:momentum"
+kind = "rule"
+  [lane.IN]
+  status = "trusted"
+  approved_by_owner = true
+  evidence = { study = "Movers", reading = "claude/jineeei-focus-plan-2026-11-02.md", check_avg_trade = 0.0116, trades = 445, note = "check period; luck band as shown on Research > Movers" }
+
+[[lane]]
+key = "rule:post_event"
+kind = "rule"
+  [lane.IN]
+  status = "trusted"
+  approved_by_owner = true
+  evidence = { study = "Movers", reading = "claude/jineeei-focus-plan-2026-11-02.md", check_avg_trade = 0.0071, trades = 183, note = "check period; luck band as shown on Research > Movers" }
+
+[[lane]]
+key = "rule:post_drop_rebound"
+kind = "rule"
+  [lane.US]
+  status = "lead"
+  approved_by_owner = true
+  evidence = { study = "Results study (US)", reading = "claude/jineeei-study-readings-2026-10-31.md", note = "drift after a results drop of 5% or more on 2x volume: +0.61% at 5 days, +1.59% at 20 days; after 10% or more: +1.90% at 20 days, all above the band. About 25 cells were tested, so a lead, not proof" }
+
+[[lane]]
+key = "rule:reversal_dip"
+kind = "rule"
+  [lane.IN]
+  status = "failed"
+  approved_by_owner = true
+  evidence = { study = "Movers short-horizon rules (IN, +4% / -4%)", reading = "claude/jineeei-study-readings-2026-10-31.md", note = "below the luck band at 3, 5 and 10 sessions (worse than a random stock)" }
+
+[[lane]]
+key = "rule:rebound"
+kind = "rule"
+  [lane.IN]
+  status = "failed"
+  approved_by_owner = true
+  evidence = { study = "Movers", reading = "claude/jineeei-focus-plan-2026-11-02.md", note = "marked failed in the focus plan; its figures are on Research > Movers (not copied into the notes)" }
+
+[[lane]]
+key = "rule:oversold_uptrend"
+kind = "rule"
+  [lane.IN]
+  evidence = { study = "Movers short-horizon rules (IN, +4% / -4%)", reading = "claude/jineeei-study-readings-2026-10-31.md", note = "inside the luck band at 3, 5 and 10 sessions; a random stock loses 0.19-0.27% a trade" }
+
+[[lane]]
+key = "rule:breakout_volume"
+kind = "rule"
+
+[[lane]]
+key = "rule:breakout_results"
+kind = "rule"
+
+[[lane]]
+key = "rule:early_move"
+kind = "rule"
+
+[[lane]]
+key = "rule:trend_quality"
+kind = "rule"
+
+[[lane]]
+key = "rule:pre_event"
+kind = "rule"
+
+[[lane]]
+key = "rule:sector_wave"
+kind = "rule"
+
+[[lane]]
+key = "rule:high_vol"
+kind = "rule"
+
+[[lane]]
+key = "rule:results_runup"
+kind = "rule"
+  [lane.US]
+  evidence = { note = "experimental as a rule; the run-up evidence is carried by the catalyst lane (lane:catalyst)" }
+
+[[lane]]
+key = "rule:listing_breakout"
+kind = "rule"
+
+[[lane]]
+key = "rule:listing_momentum"
+kind = "rule"
+
+# ----------------------------------------------------------------------------- pool sources
+[[lane]]
+key = "source:event_rule"
+kind = "source"
+label = "Event-study rule: 52-week-high breakout on 2x volume"
+
+[[lane]]
+key = "source:results"
+kind = "source"
+label = "Strong results (profit up > 30% q/q and y/y)"
+
+[[lane]]
+key = "source:nowcast"
+kind = "source"
+label = "Nowcast (business updates before results)"
+
+[[lane]]
+key = "owner:own_picks"
+kind = "owner"
+label = "The owner's own picks (forecasts, added by hand, his own Trades stocks)"
+
+# ----------------------------------------------------------------------------- models
+[[lane]]
+key = "model:ensemble"
+kind = "model"
+label = "Models' ensemble (the Recommended ranking)"
+  [lane.IN]
+  evidence = { reading = "claude/jineeei-focus-plan-2026-11-02.md", note = "algo picks matched random stocks in the paper record (-5.1% vs -4.9%)" }
+
+[[lane]]
+key = "model:integrated"
+kind = "model"
+label = "Integrated LightGBM (when its gate passes and takes over the ranking)"
+  [lane.IN]
+  # 24 Nov 2026 (review fixes C): proposed as `lead`, never applied by the program. It appears as a live-review proposal (Lanes panel and Telegram) for the
+  # owner to approve or dismiss. Its paper shadow is saved nightly from the pool run (research/integrated_shadow.py), so the lane has its own record.
+  proposal = { status = "lead", reason = "the integrated model has no record of its own yet: proposed as a lead so its paper shadow is judged by the live review like every other lane" }
+
+[[lane]]
+key = "model:mover_in_10"
+kind = "model"
+markets = ["IN"]
+label = "Before the rally (10 sessions)"
+
+[[lane]]
+key = "model:mover_in_5"
+kind = "model"
+markets = ["IN"]
+label = "Before the rally (5 sessions)"
+
+[[lane]]
+key = "model:mover_us_10"
+kind = "model"
+markets = ["US"]
+label = "Before the rally (10 sessions)"
+
+[[lane]]
+key = "model:mover_us_5"
+kind = "model"
+markets = ["US"]
+label = "Before the rally (5 sessions)"
+
+# ----------------------------------------------------------------------------- lanes of their own
+[[lane]]
+key = "lane:catalyst"
+kind = "lane"
+label = "Results in 10 sessions (catalyst)"
+  [lane.US]
+  status = "lead"
+  approved_by_owner = true
+  evidence = { study = "Results study (US)", reading = "claude/jineeei-study-readings-2026-10-31.md", check_avg_trade = 0.0124, luck_band = [0.0048, 0.0094], note = "buying 10 sessions before the filing, after 0.10% cost (check period from 2025-01-30, 14,411 filings); 5 sessions: +0.55%, band +0.05..+0.38. The stored date is the 8-K item 2.02 release (phase D check). Lead until the earnings-date check is re-read on real data" }
+  [lane.IN]
+  # 24 Nov 2026: read from the verdict board (results study, buy 10 sessions before results, check period); falls back to the note while no row exists
+  evidence_verdict = "results:runup10"
+  evidence = { note = "no India results run-up verdict exists yet" }
+
+[[lane]]
+key = "lane:new_listings"
+kind = "lane"
+label = "New listings (wildcard)"
+
+# ----------------------------------------------------------------------------- Markets page
+# The world lead-lag study (research/world_leadlag.py, `jineeei world-study`): does one market predict another? Its "Tomorrow / next week"
+# card on the Markets page is labelled experimental until the owner approves this lane (`jineeei lanes --set market:leadlag --status ...`).
+# It never changes a trade by itself and does not enter any stock's lane list.
+[[lane]]
+key = "leadlag"
+kind = "market"
+label = "World lead-lag (one market predicting another)"
+markets = ["market"]
+  [lane.market]
+  status = "experimental"
+  approved_by_owner = false
+
+# ----------------------------------------------------------------------------- News catalysts (build 2026-11-25)
+# Stock-moving news read from NSE announcements / news, ranked on the 08:40 "Tomorrow's catalysts" card. Experimental until the study
+# (`jineeei news-study`, verdict row news:catalyst) is above the luck band in the fit AND the check period after costs; only the owner changes this.
+[[lane]]
+key = "news:catalyst"
+kind = "lane"
+label = "News catalysts (tomorrow's list)"
+  [lane.IN]
+  evidence_verdict = "news:catalyst"
+  evidence = { study = "News catalysts", note = "new; no verdict yet. The study needs 30+ events per cell in the fit and the check period" }
+  [lane.US]
+  evidence_verdict = "news:catalyst"
+  evidence = { study = "News catalysts", note = "new; India first, the US runs nightly from the same code" }
+
+# The day-1 intraday paper test (lane IN:news:intraday): the 08:40 list is watched during the session; range breaks and fades are paper entries only.
+[[lane]]
+key = "news:intraday"
+kind = "lane"
+markets = ["IN"]
+label = "News catalysts, day-1 intraday (paper)"
+  [lane.IN]
+  evidence_verdict = "news:intraday"
+  evidence = { study = "News catalysts, day-1 intraday", note = "new; paper entries are recorded and scored like the Paper test (jineeei news-intraday-record). The owner's rule of 27 Nov 2026 (catalyst-intraday: list frozen at 09:10, variants A / B / C, random control, buy-the-open baseline; jineeei catalyst-intraday-record) is reviewed after 30 trades per variant; experimental until then, the owner decides. No verdict yet" }

@@ -1,0 +1,59 @@
+# Trades (the real-money test): accounts, buy days, guardrails. Spec: claude/jineeei-trades-spec.md.
+# All thresholds live here; an account's own settings (Trades page) override the buy-day defaults.
+version = 0
+
+[accounts.IN]
+broker = "Groww"
+currency = "INR"
+start_capital = 30000.0
+slots = 6                       # slot size = start capital / slots, fixed for the test
+
+[accounts.US]
+broker = "INDmoney"
+currency = "USD"
+start_capital = 300.0
+slots = 6
+
+[buy_day]
+weekdays = [0, 3]               # Monday and Thursday sessions (a holiday moves it to the next session)
+buys = 3                        # buy up to this many from the top list on a buy day
+top_n = 5                       # the top list = the first this-many eligible stocks ...
+rank_depth = 10                 # ... looking no deeper than this rank
+cooldown_sessions = 10          # not bought again within this many sessions of selling it
+sector_cap = 2                  # open system stocks per sector, counting this buy
+ranking_source = "recommended"  # or a signals_daily signal (e.g. ml_lgbm_shallow) or a Movers rule (breakout_results)
+shadows = ["breakout_results"]  # other ranking sources followed on paper, same buy days (spec 3.3)
+skip_verdicts = ["red"]         # Evaluator verdicts that remove a candidate
+lanes_allowed = ["trusted"]     # focus plan 2026-11-02: only stocks whose lane has one of these statuses (config/lanes.toml, the lane
+                                # log) are buyable; add "lead" to widen it. The rest stays on Recommended, as research, and in the shadows.
+allow_falling = false           # a stock whose stage is Falling (config/recommended.toml) is never bought, whatever `exclude_stages` says; true lets it through
+exclude_stages = ["late"]       # Recommended stage chips (config/recommended.toml) that are never bought: it has already run
+exclude_held = true             # a stock you already hold in Existing holdings is not a buy-day candidate (an open Trades slot always is excluded)
+wildcard_new_listing = 1        # extra row from the "New listings" lane on top of the top list (0 = off); recorded as its own shadow
+
+[sizing]
+slot_tolerance = 1.2            # a buy above this many slots, or one that takes cash below zero (more than was put in), needs a stored reason
+
+[thesis]                        # focus plan section 6: holdings in `thesis` exit mode (no price stop)
+profit_exit_pct = 5.0           # suggest selling when the close is this many percent over the buy price after costs (0 = never)
+review_months = 6               # default review date: "would you buy it today at this price?"
+weak_quarters = 2               # this many quarters in a row with revenue and profit both down year on year
+match_days = 20                 # a year-ago quarter is found within this many days of one year back
+
+[advice]
+soft_expire_days = 7           # an unresolved soft suggestion older than this many days is withdrawn (the next run decides afresh)
+
+[guardrail]
+drop = 0.20                     # buying pauses when the account is this far under start capital + deposits
+
+[verdict]
+min_trades = 30                 # closed system trades per market before the test can be judged ...
+min_months = 3                  # ... and at least this many months, whichever is later
+warn_trades = 30                # the record warns until each group has this many closed trades
+
+[index]
+IN = "NIFTY 50"
+US = "SPY"                      # S&P 500 (adjusted close)
+
+[watch]
+interval_minutes = 15           # intraday watch cadence (the timers)

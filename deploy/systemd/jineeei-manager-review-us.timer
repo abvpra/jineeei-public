@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei AI manager US (weekly review, no orders): Sunday 13:50 IST (after the India review: one Claude login, one run at a time)
+
+[Timer]
+OnCalendar=Sun 13:50 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

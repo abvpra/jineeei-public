@@ -1,0 +1,51 @@
+# The catalyst-intraday paper test (owner's rule, 27 Nov 2026). India only. Paper only: nothing here places an order.
+# Lane IN:news:intraday stays experimental until the review (30 trades per variant) and the owner decides.
+#
+# Daily list: from the 08:40 "Tomorrow's catalysts" card, the top `top` stocks whose materiality is `min_bucket` or above (unsized, "already
+# moved" during the previous session, negative news and Evaluator risk red are skipped; liquidity at least `min_liquidity`), frozen at 09:10.
+# A random control of `control_n` liquid stocks follows the same rule (same liquidity floor, not Evaluator red), without the catalyst.
+version = 1
+
+[list]
+top = 5
+min_bucket = "meaningful"          # meaningful | large | transformational
+allow_unsized = true              # an unsized catalyst (no amount in the filing) may be picked when its news is positive (direction > 0); sized rows still need min_bucket
+min_liquidity = 0.5                # percentile of the 20-session average traded value among all stocks (1 = most traded)
+control_n = 5
+freeze_at = "09:10"                # IST; the freeze job runs on this timer
+label = "catalyst-intraday {day}"
+telegram = true
+
+[trade]                            # variant A (the owner's rule); B and C change only what is named below
+budget = 5000.0                    # rupees per stock: qty = floor(budget / entry)
+entry_time = "09:15"               # entry at the first trade price of the session
+exit_time = "15:15"                # whatever is left is sold at this time
+tp1 = 0.02                         # sell `half` of the quantity at entry +2% ...
+tp2 = 0.05                         # ... and the rest at entry +5%
+half = 0.5                         # quantity sold at tp1 = floor(qty * half); the rest follows
+cost_model = "groww_intraday"      # config/costs.toml
+
+[variants.A]
+label = "A: stop -1%"
+stop = 0.01                        # on the whole remaining position, entry -1%
+
+[variants.B]
+label = "B: stop -2%"
+stop = 0.02
+
+[variants.C]
+label = "C: break of the first 15 minutes"
+range_minutes = 15                 # entry only on the first price above the high of the first 15 minutes (09:15-09:30)
+no_break_after = "13:00"           # no break by this time = no trade
+stop_buffer = 0.0                  # stop at the range low less this fraction (0 = at the low)
+
+[fills]
+# Minute bars are used when they cover this share of the session up to the exit time; otherwise the 15-minute watch snapshots (marked approx).
+min_bar_coverage = 0.8
+# A stop, target or breakout crossed between two observations fills at the first observed price beyond the level (a gap fills at the open of the
+# bar), never at the level itself. When one bar touches both the stop and a target, the stop counts first.
+
+[review]
+min_trades = 30                    # per variant, executed trades of the picks
+reps = 2000                        # bootstrap resamples of the trades
+confidence = 0.90                  # a variant "beats" a comparison when the lower end of this interval of the mean difference is above zero

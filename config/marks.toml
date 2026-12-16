@@ -1,0 +1,39 @@
+# Weights for the Marks score (Prediction page). Any positive numbers; they are normalised.
+# Components a market doesn't have (FII/DII and delivery are India-only) are dropped there.
+# The page lets you try other weights live; change them here to make them the default.
+#
+# Evidence notes (see the plan doc):
+#  - India 1995-2021: quality (profitability) and momentum were the strongest factors;
+#    value (low P/E) earned slightly negative excess returns. So momentum and quality carry
+#    the most weight, and P/E is judged against industry peers only.
+#  - FII flow surprises move prices and partly persist; quarterly holding changes are a
+#    slower, cleaner version of that signal.
+#  - Pure "recovery" ranking was weak in tests on Korean and US data; it helps mostly
+#    combined with momentum.
+
+[weights]
+valuation = 10   # P/E vs peers, lower is better
+fii       = 10   # FII holding change last quarter (India)
+# 2026-11-24, owner approval (prediction test IN, 20 sessions: momentum t 3.8 helps; low_vol -0.049 and DII hurt): dii 5 -> 0
+dii       = 0    # DII holding change last quarter (India)
+results   = 15   # revenue + profit growth vs last quarter, last year and peers
+comeback  = 5    # record of recovering from 20%+ falls
+# 2026-11-24, owner approval (same test, momentum 12-1 t 3.8): momentum 20 -> 30
+momentum  = 30   # 12-month return, skipping the last month
+quality   = 15   # net margin over 4 quarters vs peers
+near_high = 5    # price vs 52-week high
+# 2026-11-24, owner approval (same test, low_vol coefficient -0.049): low_vol 5 -> 0
+low_vol   = 0    # lower volatility scores higher
+delivery  = 5    # delivery % rising (India)
+news      = 5    # market reaction to the last 3 weeks' news
+# The three below start at 0 (off) until the 3-month test shows they help:
+news_pos  = 0    # good news in the last 3 weeks (headline keywords), percentile among stocks with any
+news_neg  = 0    # bad news: scored 0-100 and DEDUCTED; weight 10 of 100 = up to 10 marks off
+bank      = 0    # banks only: net interest income vs loan growth, gross NPA trend, other-income share (off until tested)
+pre_event = 0    # the day before results / a dividend ex-date: how this stock usually moves then (India)
+
+[weights_US]
+# US has no FII/DII or delivery data; their weight simply drops out.
+# 2026-11-24: the US table inherits [weights]; the owner's India change must not move the US weights, so the old US values are pinned here.
+momentum = 20
+low_vol  = 5

@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei AI manager: look for a Run now request every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=false
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

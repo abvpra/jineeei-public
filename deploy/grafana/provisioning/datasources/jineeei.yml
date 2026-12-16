@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: Jineeei
+    uid: jineeei-pg
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: grafana_ro
+    isDefault: true
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD
+    jsonData:
+      database: jineeei
+      sslmode: disable
+      timescaledb: true
+      postgresVersion: 1600

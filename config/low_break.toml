@@ -1,0 +1,33 @@
+# "52-week-low break" study (src/jineeei/research/low_break.py). Spec: the owner's HDFCBANK / MARUTI case, 10 Nov 2026.
+# A study only: it reads history and changes nothing. The Holding plan only uses its result after `jineeei low-break-approve`.
+years = 8                      # price history (a break needs 252 earlier sessions, so the first year only provides the low)
+fit_share = 0.6                # first 60% of the events (by break date) choose, the last 40% check
+min_events = 30                # no verdict below this many events in a cell and period
+reps = 200                     # luck-band draws: for every event, a random day of the same stock (same gap above the close)
+low_window = 252               # "the yearly low" = the lowest close of the 252 sessions before the break day (point in time)
+min_history = 240              # finite closes needed inside that window
+cooldown = 20                  # sessions after an event before the same stock can have another one
+vol_window = 60                # sessions before the break day that measure the stock's normal daily move
+week = 5                       # a normal weekly move = daily standard deviation x sqrt(week)
+depths = [0.0, 0.5, 1.0, 1.5, 2.0]   # break depth below the old low, in normal weekly moves, "at least" (0 = every break)
+reclaim_windows = [5, 10, 20]  # sessions allowed to close back above the old low
+horizons = [20, 60]            # sessions after the break close over which (a)-(d) are measured
+buyback_window = 20            # (c) buys back on the first close above the old low within this many sessions (<= the shortest horizon)
+add_fraction = 0.3333          # (d) adds this share of the original position at the break close
+top_n = 100                    # "top 100 by value" = the 100 largest liquid stocks by average traded value on the break day
+size_window = 20               # sessions in that average
+chance_per_cell = 0.025        # share of cells expected "above" by luck alone in one period (the band is 95%)
+
+[proposal]                     # how the Holding plan defaults are chosen (on the fit period; the check period must agree)
+buyback_depth = 1.0            # the buy-back window is read from breaks at least this deep (weekly moves)
+min_reclaim_share = 0.5        # and a window needs at least this share of breaks back above the old low, above the luck band in both periods
+proof_outcome = "hold20"       # the proof-line depth is the shallowest depth where holding 20 sessions is BELOW the luck band in both periods
+size_group = "all"             # the plan defaults come from this size group (all / top / rest)
+
+[cases]                        # the owner's cases, shown next to the study so the real data can be checked against them
+[[cases.IN]]
+symbol = "HDFCBANK"
+date = "2026-10-27"
+[[cases.IN]]
+symbol = "MARUTI"
+date = "2026-10-23"

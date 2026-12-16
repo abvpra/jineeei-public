@@ -1,0 +1,28 @@
+[Unit]
+Description=Jineeei AI manager money step, IN (paper only: fills, plan exits, dividends, splits, lots, daily NAV, Telegram)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=jineeei
+Group=jineeei
+WorkingDirectory=/opt/jineeei
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=15min
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jineeei
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+# no file lock: the database holds one writer per market (a settle waits for the watch, the watch skips while a settle runs)
+ExecStart=/opt/jineeei/.venv/bin/jineeei manager-settle --market IN

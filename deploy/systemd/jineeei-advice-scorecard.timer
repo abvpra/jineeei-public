@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei exit-advice scorecard weekly summary schedule
+
+[Timer]
+OnCalendar=Sat 10:30 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

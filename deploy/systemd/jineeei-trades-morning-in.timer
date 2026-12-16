@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei Trades morning reminder, India: 08:45 IST
+
+[Timer]
+OnCalendar=Mon..Fri 08:45 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

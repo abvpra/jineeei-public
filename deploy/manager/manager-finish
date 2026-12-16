@@ -1,0 +1,18 @@
+#!/bin/bash
+# Root-side step 3 (systemd ExecStopPost=+; runs after a normal end, a timeout or a kill). Copies what the sandboxed run wrote back to the staging
+# directory (owned by jineeei), closes the run in the database (`manager-run --phase finish`), and removes every token file.
+set -uo pipefail
+M="${1:?market}"
+[[ "$M" == "IN" || "$M" == "US" ]] || exit 2
+L="${M,,}"
+STAGE="/run/jineeei-manager/stage-$M"
+RUN="/run/jineeei-manager-$L"
+for f in transcript.jsonl summary.json stderr.txt; do
+  [[ -f "$RUN/$f" ]] && install -o jineeei -g jineeei -m 0600 "$RUN/$f" "$STAGE/$f"
+done
+cd /opt/jineeei
+runuser -u jineeei -- /opt/jineeei/.venv/bin/jineeei manager-run --market "$M" --phase finish --run-dir "$STAGE"
+rc=$?
+rm -f "$RUN/run.json" "$RUN/mcp.json" "$RUN/prompt.md"
+find "$STAGE" -mindepth 1 -delete
+exit $rc

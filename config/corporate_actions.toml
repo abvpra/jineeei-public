@@ -1,0 +1,12 @@
+# Corporate actions the NSE feed cannot express as a price factor: demergers and the like (applied to Existing holdings once, with an audit row).
+# `children`: symbol and shares received per parent share. `cost_split`: share of the parent's cost each child keeps (sums to <= 1; the rest
+# stays with the parent when `parent_keeps`); leave it out to split by the children's first close on or after the ex-date.
+# `parent_keeps = false` when the parent ticker stops trading and is replaced (Tata Motors became TMPV).
+
+[[demerger]]
+market = "IN"
+symbol = "TATAMOTORS"
+ex_date = 2025-10-14
+parent_keeps = false
+note = "Tata Motors demerger: passenger vehicles (TMPV) and commercial vehicles (TMCV), 1 share of each per share held"
+children = [{ symbol = "TMPV", per_share = 1.0 }, { symbol = "TMCV", per_share = 1.0 }]

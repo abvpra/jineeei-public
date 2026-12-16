@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei near-close snapshot: 15:20 IST Mon-Fri
+
+[Timer]
+OnCalendar=Mon..Fri 15:20:05 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

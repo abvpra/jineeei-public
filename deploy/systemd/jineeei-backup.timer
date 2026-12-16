@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei nightly database backup schedule
+
+[Timer]
+OnCalendar=*-*-* 23:30 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

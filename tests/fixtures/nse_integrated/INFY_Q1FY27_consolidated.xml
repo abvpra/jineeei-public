@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trimmed from NSE Integrated Filing XBRL (integrated_INFY_Q1FY27_consolidated); via github.com/Aman4563/finresearch (MIT). Only no-dimension duration facts used by the parser, plus one segment decoy. -->
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:in-capmkt="http://www.sebi.gov.in/xbrl/2025-05-31/in-capmkt">
+ <xbrli:context id="OneD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">X</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+ <in-capmkt:RevenueFromOperations contextRef="OneD" decimals="-5">482110000000</in-capmkt:RevenueFromOperations>
+ <in-capmkt:Income contextRef="OneD" decimals="-5">491950000000</in-capmkt:Income>
+ <in-capmkt:ProfitLossForPeriod contextRef="OneD" decimals="-5">77750000000</in-capmkt:ProfitLossForPeriod>
+ <in-capmkt:ProfitOrLossAttributableToOwnersOfParent contextRef="OneD" decimals="-5">77690000000</in-capmkt:ProfitOrLossAttributableToOwnersOfParent>
+ <in-capmkt:BasicEarningsLossPerShareFromContinuingOperations contextRef="OneD" decimals="-5">19.19</in-capmkt:BasicEarningsLossPerShareFromContinuingOperations>
+ <in-capmkt:DilutedEarningsLossPerShareFromContinuingOperations contextRef="OneD" decimals="-5">19.17</in-capmkt:DilutedEarningsLossPerShareFromContinuingOperations>
+ <in-capmkt:BasicEarningsLossPerShareFromDiscontinuedOperations contextRef="OneD" decimals="-5">0</in-capmkt:BasicEarningsLossPerShareFromDiscontinuedOperations>
+ <in-capmkt:DilutedEarningsLossPerShareFromDiscontinuedOperations contextRef="OneD" decimals="-5">0</in-capmkt:DilutedEarningsLossPerShareFromDiscontinuedOperations>
+ <in-capmkt:BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations contextRef="OneD" decimals="-5">19.19</in-capmkt:BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations>
+ <in-capmkt:DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations contextRef="OneD" decimals="-5">19.17</in-capmkt:DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations>
+</xbrli:xbrl>

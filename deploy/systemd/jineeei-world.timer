@@ -1,0 +1,11 @@
+[Unit]
+Description=Jineeei world markets daily closes schedule (after the US close and after the NSE files)
+
+[Timer]
+OnCalendar=Mon..Sat 07:30 Asia/Kolkata
+OnCalendar=Mon..Fri 19:30 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

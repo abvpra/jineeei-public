@@ -1,0 +1,115 @@
+# News catalysts (src/jineeei/research/news_extract.py, news_materiality.py, news_catalyst.py, movers_explained.py, news_study.py).
+# Spec: the owner's "News catalysts" brief, 25 Nov 2026. Advice / research only: nothing here places or changes a trade.
+version = 1
+markets = ["IN", "US"]         # India is built and read first; US runs the same code on Alpaca (Benzinga) headlines and summaries (no PDFs)
+
+[extract]
+model = "qwen3.5:4b"           # the local reader (Ollama); the same server and model as config/news_reader.toml
+prompt_version = 1             # bump it to read everything again
+timeout = 90                   # seconds per item
+text_chars = 6000              # of the filing's text sent to the model (first pages)
+pdf_pages = 3
+nightly_batch = 400            # items read per nightly run, newest first (the backlog drains by this many a night)
+morning_batch = 80             # items read by the 08:30 pre-open run
+max_minutes = 60               # a run stops reading new items after this long
+morning_minutes = 18           # the 08:30 run's ONE budget for everything (collect, reading, attachment pass): it must stay under the unit's TimeoutStartSec (25 min), or systemd kills it and the run log says "never finished"
+max_consecutive_failures = 5   # this many items failing in a row (Ollama hung or down) end the run cleanly; the rest is read next run
+progress_every = 10            # a progress line in the log every this many items
+pdf_pause = 4.0                # seconds between PDF downloads (NSE is slow on purpose, like the business-updates collector)
+max_attempts = 3               # a failed item is retried this many times
+since_days = 730               # the backfill reaches this far back (2 years); news older than this is left alone
+pass_batch = 80                # India: attachments re-read for the amount of stored items that carry none (newest first), per nightly run
+pass_pages = 8                 # pages of such an attachment that are read
+pass_chars = 12000             # of its text sent to the model
+pass_minutes = 25              # a run of this step stops after this long
+extra_by_turnover = 500        # India: IN_LIQ plus the next 500 stocks by 20-session average traded value (US: US_LIQ)
+
+[prefilter]                    # cheap keyword filter in front of the model; matched on the headline, the attachment text and the NSE category
+include = ["order", "contract", "loa", "letter of award", "letter of intent", "award", "wins", "won", "bags", "secures", "sales",
+           "volume", "dispatch", "approval", "approved", "acquisition", "acquire", "buyback", "buy-back", "buy back",
+           "fund raise", "fund-raise", "fundraise", "raising", "qip", "rights issue", "preferential", "guidance", "outlook",
+           "monthly business", "business update", "production"]
+exclude = ["trading window", "newspaper", "loss of share certificate", "duplicate share", "compliance certificate",
+           "investor complaints", "analyst", "transcript", "audio", "recording", "presentation", "board meeting intimation",
+           "intimation of board meeting", "financial results", "credit rating", "record date", "agm", "postal ballot",
+           "esop", "change in director", "appointment of"]
+
+[materiality]                  # bucket edges, as the share of the base the news is worth; the higher of the two bases counts
+revenue_pct = [0.02, 0.10, 0.30]    # amount / trailing-4-quarter revenue: small < 2%, meaningful < 10%, large < 30%, else transformational
+mcap_pct = [0.01, 0.05, 0.15]       # amount / market cap
+growth_pp = [5.0, 15.0, 30.0]       # sales updates: stated growth minus the mean of the last 4 updates (percentage points, absolute)
+min_quarters = 2                    # a stock with fewer than 4 stored quarters is sized on a year scaled from at least this many (the card says so)
+min_prior_updates = 2               # a sales update needs this many earlier updates of the company to be compared with
+direction = { order_win = 1, approval = 1, buyback = 1, acquisition = 0, fund_raise = -1, sales_update = 0, guidance = 0, other = 0 }  # fallback sign when the model gives none
+
+[card]                         # "Tomorrow's catalysts" (Markets page, Telegram 08:40 IST)
+top = 12
+telegram_top = 6
+moved_top = 5                  # the separate "already moved" list (news that came during the last session)
+min_bucket = "small"           # leave out items below this; unsized items stay on the list but always rank last (bucket first, then liquidity)
+liquidity_window = 20          # sessions of traded value behind the liquidity percentile
+past_min = 3                   # similar past events needed before the stock's own reactions are shown
+paper_recipe = true            # also save the top picks as a paper list of the lane (lane IN:news:catalyst), every night
+paper_top = 5
+paper_horizon = 5              # sessions held by the paper shadow (buy the next open)
+paper_stop = 0.08
+paper_target = 0.50
+min_bucket_for_paper = "meaningful"
+
+[movers]                       # "Movers explained" (after the close, both markets)
+top = 30                       # gainers and losers each, against the index
+index = { IN = "NIFTY 100", US = "SPY" }
+big_move = { IN = 0.05, US = 0.04 }   # a move at least this far from the index counts as large (the weekly no-news tally)
+sector_min = 4                 # a sector explains a move only in an industry of at least this many stocks that day
+sector_ratio = 1.5             # ... and only when the stock moved the same way as the industry's median, by no more than this multiple of it
+sector_min_move = 0.01         # ... and the industry's median move was at least this far (otherwise "sector move" says nothing)
+# the news window runs from the PREVIOUS session's close to this session's close (a weekend or a holiday between them is covered)
+llm_line = true                # the one-line cause is written by the local model (a rule writes it when the reader is off)
+
+[study]
+years = 8
+fit_share = 0.6                # first 60% of the events (by publish time) choose, the last 40% check
+min_events = 30                # no verdict below this many events in a cell and period
+reps = 300                     # luck band: random liquid stocks on the same days
+chance_per_cell = 0.025
+horizons_open = [1, 5, 20]     # buy the day-1 open, hold this many sessions (1 = sell the day-1 close)
+horizons_close = [5, 20]       # buy the day-1 close, hold this many sessions
+skip_gap = [0.05, 0.10]        # skip the trade when the next-open gap is above this
+size_window = 20
+min_events_per_stock_day = 1
+
+[study.headline]               # fixed before looking at any result: the one cell the lane's verdict row reads
+types = ["order_win", "sales_update", "acquisition", "approval", "buyback"]
+buckets = ["large", "transformational"]
+timing = ["pre_open", "after_close", "holiday"]
+variant = "o5_skip10"          # buy the day-1 open, hold 5 sessions, skip when the gap is above 10%
+
+[lane]
+key = "news:catalyst"
+
+# ---- Intraday part (research and paper only; never orders) ----
+[intraday]
+small_gap = 0.02            # a "small" next-open gap is below this
+gap_edges = [0.0, 0.02, 0.05]   # groups: below 0, 0-2%, 2-5%, 5% and above
+run_3 = 0.03                # share of days with open -> close above 3% ...
+run_5 = 0.05                # ... and above 5%
+perm = 300                  # shuffles for the small-gap vs large-gap difference band
+
+[minute]
+ranges = [15, 30]           # opening range lengths (minutes): the first 15 / 30 minutes' high and low
+targets = [0.02, 0.03, 0.05]   # exit at +X% from the entry (else the 15:15 time exit); stop at the range low
+exit_time = "15:15"         # time exit: the close of the 15:14 bar
+vwap_after = 15             # the VWAP rule starts after this many minutes
+min_events = 30             # no verdict below this many catalyst days
+min_pool = 5                # control pool: other stocks with bars the same day
+boot = 1000                 # bootstrap draws for the paired difference vs buy-at-open
+bar_minutes = 1             # 1, or 5 to aggregate stored 1-minute bars to 5-minute bars
+
+[live]
+enabled = true              # 15-minute watch marks range break / fading as PAPER entries
+ranges = [15, 30]
+target_pct = 0.03           # paper target: +3% from the entry (stop = range low, time exit 15:15)
+vwap_after = 15             # the VWAP-hold paper rule starts after this many minutes
+exit_time = "15:15"
+telegram = true
+lane = "news:intraday"

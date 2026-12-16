@@ -1,0 +1,12 @@
+[Unit]
+Description=Jineeei Trades price watch, India: every 15 minutes 09:15-15:30 IST, Mon-Fri
+
+[Timer]
+OnCalendar=Mon..Fri 09:15,30,45:00 Asia/Kolkata
+OnCalendar=Mon..Fri 10..14:00/15:00 Asia/Kolkata
+OnCalendar=Mon..Fri 15:00,15,30:00 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

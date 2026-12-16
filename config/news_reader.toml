@@ -1,0 +1,28 @@
+# News reader (ML brain plan, Step 3): a local model labels each headline; LightGBM stays the brain.
+# READER_BACKEND / OLLAMA_URL / ANTHROPIC_API_KEY in the environment override backend, url and key.
+version = 1               # prompt version; bump it to relabel (labels are stored per model and prompt version)
+backend = "ollama"        # ollama | anthropic   (bedrock isn't built)
+model = "qwen3.5:4b"      # the default for `jineeei news-classify` (more accurate on sentiment than qwen3:4b in the owner's spot-check, 2026-10-31; 2.4x slower)
+timeout = 60              # seconds per item
+max_chars = 700           # headline + summary sent to the model
+batch = 50                # rows written per commit
+
+# Models compared by `news-classify --bakeoff N` (ollama names) and the date each one's training data ends
+# (approximate; check the model card). Decay and effect tests only use news after this date, so the model can't have
+# "read" the outcome while training. Use `--after YYYY-MM-DD` to override.
+[models]
+"qwen3:4b" = "2024-10-01"
+"qwen3.5:4b" = "2025-06-01"
+"claude-haiku-5-5" = "2026-01-01"
+
+[priority]
+days = 30                 # the nightly run labels liquid-universe, non-routine news from the last 30 days first; `news-classify --backfill` does the rest
+
+[features]
+window = 5                # sessions of labelled news behind each stock-day
+min_confidence = 0.5      # labels below this are ignored by the features
+
+[decay]
+min_events = 30
+reps = 300
+min_abs_sentiment = 1     # only items the model called at least this strong

@@ -1,0 +1,12 @@
+[Unit]
+Description=Jineeei catch-up: 10 minutes after boot and every hour
+
+[Timer]
+# after the boot the Persistent timers (collect, process) start first; this finds what they did not cover
+OnBootSec=10min
+OnUnitActiveSec=1h
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

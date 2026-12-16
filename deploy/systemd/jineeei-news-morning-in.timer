@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei Tomorrow's catalysts card, India: 08:40 IST
+
+[Timer]
+OnCalendar=Mon..Fri 08:40 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

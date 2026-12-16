@@ -1,0 +1,28 @@
+[Unit]
+Description=Jineeei India data processing (Marks, paper lists, features, Recommended pool, signals)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=jineeei
+Group=jineeei
+WorkingDirectory=/opt/jineeei
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=3h
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jineeei
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+# one at a time per market: processing waits for a collection still running (same lock)
+ExecStart=/usr/bin/flock /var/lib/jineeei/in.lock /opt/jineeei/.venv/bin/jineeei process-in

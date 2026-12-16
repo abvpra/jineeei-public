@@ -1,0 +1,11 @@
+[Unit]
+Description=Jineeei heartbeat every 15 minutes (a gap means HORCRUX was off or asleep)
+
+[Timer]
+OnCalendar=*:0/15
+# not Persistent: a heartbeat written after the machine woke up would hide the gap it is there to show
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

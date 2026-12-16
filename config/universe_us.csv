@@ -1,0 +1,20 @@
+symbol,universe,asset_type,name
+INFY,US_ADR,Stock,Infosys ADR
+WIT,US_ADR,Stock,Wipro ADR
+HDB,US_ADR,Stock,HDFC Bank ADR
+IBN,US_ADR,Stock,ICICI Bank ADR
+SPY,US_BENCH,ETF,SPDR S&P 500 ETF
+QQQ,US_BENCH,ETF,Invesco QQQ (Nasdaq-100)
+IWM,US_BENCH,ETF,iShares Russell 2000
+DIA,US_BENCH,ETF,SPDR Dow Jones Industrial Average
+XLK,US_BENCH,ETF,Technology Select Sector SPDR
+XLF,US_BENCH,ETF,Financial Select Sector SPDR
+XLE,US_BENCH,ETF,Energy Select Sector SPDR
+XLV,US_BENCH,ETF,Health Care Select Sector SPDR
+XLY,US_BENCH,ETF,Consumer Discretionary Select Sector SPDR
+XLP,US_BENCH,ETF,Consumer Staples Select Sector SPDR
+XLI,US_BENCH,ETF,Industrial Select Sector SPDR
+XLB,US_BENCH,ETF,Materials Select Sector SPDR
+XLU,US_BENCH,ETF,Utilities Select Sector SPDR
+XLRE,US_BENCH,ETF,Real Estate Select Sector SPDR
+XLC,US_BENCH,ETF,Communication Services Select Sector SPDR

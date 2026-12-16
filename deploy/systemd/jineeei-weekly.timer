@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei weekly studies, Sundays
+
+[Timer]
+OnCalendar=Sun 13:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

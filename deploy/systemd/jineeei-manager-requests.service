@@ -1,0 +1,7 @@
+[Unit]
+Description=Jineeei AI manager: start the sandboxed manual run when "Run now" was pressed (paper only)
+After=jineeei-web.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/jineeei-manager/bin/manager-requests

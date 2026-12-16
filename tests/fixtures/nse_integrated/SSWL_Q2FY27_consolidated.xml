@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trimmed from NSE Integrated Filing XBRL INTEGRATED_FILING_INDAS_1744965_23102026065825_WEB (Steel Strips Wheels, Sept 2026, consolidated). The company files the owners' and minority shares as 0 and the whole profit under ProfitLossForPeriod. -->
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:in-capmkt="http://www.sebi.gov.in/xbrl/2025-05-31/in-capmkt">
+ <xbrli:context id="OneD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">X</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2026-07-01</xbrli:startDate><xbrli:endDate>2026-09-30</xbrli:endDate></xbrli:period></xbrli:context>
+ <xbrli:context id="FourD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">X</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-09-30</xbrli:endDate></xbrli:period></xbrli:context>
+ <in-capmkt:RevenueFromOperations contextRef="OneD" decimals="-3">19299215000</in-capmkt:RevenueFromOperations>
+ <in-capmkt:Income contextRef="OneD" decimals="-3">19306962000</in-capmkt:Income>
+ <in-capmkt:ProfitLossForPeriodFromContinuingOperations contextRef="OneD" decimals="-3">1167964000</in-capmkt:ProfitLossForPeriodFromContinuingOperations>
+ <in-capmkt:ProfitLossForPeriod contextRef="OneD" decimals="-3">1169467000</in-capmkt:ProfitLossForPeriod>
+ <in-capmkt:ProfitOrLossAttributableToOwnersOfParent contextRef="OneD" decimals="-3">0</in-capmkt:ProfitOrLossAttributableToOwnersOfParent>
+ <in-capmkt:ProfitOrLossAttributableToNonControllingInterests contextRef="OneD" decimals="-3">0</in-capmkt:ProfitOrLossAttributableToNonControllingInterests>
+ <in-capmkt:DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations contextRef="OneD">7.42</in-capmkt:DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations>
+ <in-capmkt:RevenueFromOperations contextRef="FourD" decimals="-3">34397398000</in-capmkt:RevenueFromOperations>
+ <in-capmkt:ProfitLossForPeriod contextRef="FourD" decimals="-3">1863981000</in-capmkt:ProfitLossForPeriod>
+ <in-capmkt:ProfitOrLossAttributableToOwnersOfParent contextRef="FourD" decimals="-3">0</in-capmkt:ProfitOrLossAttributableToOwnersOfParent>
+</xbrli:xbrl>

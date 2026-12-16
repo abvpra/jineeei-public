@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei AI manager India retry: every 30 min 09:05-11:35 IST on market days (runs only if the 08:35 run was blocked for data or never ran)
+
+[Timer]
+OnCalendar=Mon..Fri 09,10,11:05,35 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

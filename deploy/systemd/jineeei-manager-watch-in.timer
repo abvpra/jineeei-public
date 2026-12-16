@@ -1,0 +1,12 @@
+[Unit]
+Description=Jineeei AI manager watch, India: every minute 09:15-15:30 IST, Mon-Fri (exits at once when nothing is waiting or open)
+
+[Timer]
+OnCalendar=Mon..Fri 09:15..59:00 Asia/Kolkata
+OnCalendar=Mon..Fri 10..14:00..59:00 Asia/Kolkata
+OnCalendar=Mon..Fri 15:00..30:00 Asia/Kolkata
+Persistent=false
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

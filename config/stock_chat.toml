@@ -1,0 +1,70 @@
+# Stock page > Chat tab (research/stock_brief.py fact pack, research/stock_verdict.py rules, research/stock_chat.py chat).
+# Advice only: nothing here places an order, changes an exit, a lane or any config. The chat model writes words; the rules write the action.
+# The API key is NEVER in this file: ANTHROPIC_API_KEY lives in /opt/jineeei/.env only.
+version = 1
+
+[chat]
+provider = "ollama"              # default provider; the tab can switch it per question ("ollama" | "anthropic")
+history_turns = 6                # earlier messages of the same chat sent with a question (the fact pack is rebuilt for every question)
+max_question_chars = 1000
+max_reply_tokens = 900
+max_tool_rounds = 4              # anthropic only: how many times the model may call the read-only tools in one answer
+
+[providers.ollama]
+model = "qwen3.5:4b"
+num_ctx = 8192                   # the fact pack is at most pack.max_tokens, so it fits with room for the question and the answer
+timeout = 120                    # seconds without a token
+# OLLAMA_URL in the environment overrides the address (default http://localhost:11434); holdings stay on this machine
+
+[providers.anthropic]
+model = "claude-sonnet-5-5"
+timeout = 120
+# Holdings leave this machine only with this provider; the tab says so. Prices per million tokens are my defaults: check the price list.
+price_in_per_mtok = 3.0
+price_out_per_mtok = 15.0
+
+[limits]
+daily_questions = 60             # questions per local day, all providers
+monthly_budget_usd = 10.0        # anthropic spend per calendar month; over it the tab refuses politely and says how to continue with ollama
+
+[pack]
+turn_lookback = 5               # sessions back in which an already-fired turn signal (a close above the previous day's high) still counts
+max_tokens = 4400                # the text version of the fact pack incl. one line per Stock-page card (estimated at chars / chars_per_token, which is deliberately cautious)
+chars_per_token = 3.2
+news_days = 30
+news_story_max = 12              # stories shown (more are counted); the budget trimmer lowers it when the pack is too long
+quarters = 8
+headline_chars = 150
+peer_max = 25                    # same-sector stocks behind the sector move
+events_sessions = 10             # "events in the next 10 sessions"
+beta_days = 252
+index = { IN = "NIFTY 500", US = "SPY" }          # US: the S&P 500 as the SPY bars
+index_label = { IN = "NIFTY 500", US = "S&P 500 (SPY)" }
+nasdaq = "QQQ"                   # US tech only, where the bars are stored
+tech_words = ["technology", "software", "semiconductor", "information", "internet", "computer", "electronic"]
+rates_words = ["10y", "yield", "repo", "treasury", "fed funds"]   # index_daily names that count as interest rates, where stored
+dilution_ids = ["D1", "D2", "D3"]
+
+[verdict]
+results_gate_sessions = 10       # results within this many sessions: no new add before them
+cap_default = 0.20               # a holding with no My Book bucket cap may be at most this share of its market's book (config/resolver.toml add.max_weight is the same default)
+# bucket caps come from config/mybook.toml: quality_sale.ladder.position_cap, luck.cap_stock, theme.cap_stock
+cap_near = 0.95                  # at or above this share of the cap: no add
+weak_quarters = 2                # thesis break: this many weak quarters in a row (revenue and profit down, or profit down with the margin squeezed)
+fact_keys_break = ["guidance_cut", "target_cut"]   # typed as mybook facts (value 1, or a text); a cut within fact_break_days is a thesis break
+fact_break_days = 120
+evaluator_red_breaks = true      # an Evaluator risk red is a thesis break
+crash_review_buckets = ["quality_sale", "panic_leader"]   # My Book buckets 1 and 2: a holding bought on a thesis, not on a price stop
+crash_check_ids = ["C1"]         # a red that is only the price crash (C1) on such a holding, or in thesis exit mode, is "Review", not a thesis break (24 Nov 2026)
+buy_needs = ["pool_or_top", "evaluator_not_red"]   # a stock you do not hold gets "Buy" only when it is in the pool or the top list and the Evaluator is not red
+avoid_marks_pct = 0.10           # bottom share of the Marks ranking counts as a reason to avoid (with a weak model view or a red Evaluator mark)
+levels_max = 8                   # price levels listed
+
+[numbers]
+tolerance = 0.005                # a number in a reply must match the fact pack or a tool result within 0.5%
+
+[score]
+horizons = [10, 20, 60]          # sessions after the verdict
+index_margin = 0.0               # a Buy / Add hit = beat the index by more than this
+hold_margin = 0.05               # a Hold was right if the stock did not lag the index by more than this; a "don't add yet" if it did not beat it by more than this
+min_n = 20                       # a hit rate needs this many scored verdicts (the tab says "too few" under it)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei news catalysts pre-open read, India: 08:30 IST
+
+[Timer]
+OnCalendar=Mon..Fri 08:30 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

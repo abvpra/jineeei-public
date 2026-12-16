@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei reference data (NSE holidays, universes) schedule
+
+[Timer]
+OnCalendar=Sun 10:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

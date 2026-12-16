@@ -1,0 +1,69 @@
+# Groww Trade API (India), READ-ONLY. Nothing in Jineeei places, changes or cancels an order:
+# the client only knows a fixed list of read endpoints, and a test fails if an order endpoint is referenced.
+# Secrets live in /opt/jineeei/.env (GROWW_API_KEY = the TOTP token from Groww Cloud, GROWW_TOTP_SECRET),
+# never in this file and never in a log.
+
+[groww]
+enabled = true            # Phase 1: holdings + order/trade history sync (free with the Trading API subscription)
+live = true               # Phase 2 (paid live-data plan, subscribed 3 Dec 2026): live prices, WebSocket, 15:20 snapshot, 1-minute bars.
+                          # Emergency off without editing this file: GROWW_LIVE=0 in /opt/jineeei/.env, then restart jineeei-web.
+base_url = "https://api.groww.in/v1"
+# Where the day's session token is kept (chmod 600, owned by the jineeei user). The systemd units can only
+# write to /var/lib/jineeei. Override with JINEEEI_GROWW_STATE_DIR.
+state_dir = "/var/lib/jineeei/groww"
+daily_reset = "06:00"     # IST: Groww access tokens end every day; the first call after this logs in again
+relogin_cooldown_min = 60 # after a failed login, automatic calls wait this long (no retry loop); a manual sync tries once
+max_logins_per_day = 10   # our own cap, well under Groww's 150 token requests a day
+timeout_s = 15
+
+[sync]
+price_tol_pct = 0.5       # a manual fill matches a Groww trade: same stock, side, date and quantity, price within this
+new_holding_mode = "thesis"   # holdings are never run on v0 (the Trades-slot engine); they follow My Book buckets and thesis rules
+deactivate_missing = false  # a Groww holding gone from the broker: report it (true = also mark it inactive)
+order_pages = 4           # order-list pages read per sync (25 orders a page)
+
+# Groww's published limits (per type, shared by all endpoints of that type). Jineeei stays under them per process; every call is
+# also counted per minute in groww_api_usage, which the Data page shows against these numbers.
+[rate_limits]
+live_data_per_sec = 10
+live_data_per_min = 300
+non_trading_per_sec = 20
+non_trading_per_min = 500
+historical_per_sec = 10
+historical_per_min = 300
+auth_per_sec = 5
+auth_per_min = 30
+auth_per_day = 150        # Groww: 150 access-token requests a day (shown on the Data page; max_logins_per_day keeps us far below)
+
+[live]
+ltp_batch = 50            # symbols per LTP call
+tick_stale_s = 120        # a WebSocket tick older than this is not used; the REST LTP (then NSE) is used instead
+ltp_cache_s = 60          # a REST LTP is reused for this long (in memory), so a page polling every minute asks Groww at most once a minute per stock
+liquid_top = 200          # the most liquid stocks (IN_LIQ) the feed also watches for the Markets page movers; they fill what is left under ws_max
+ws_max = 900              # subscription cap (Groww allows 1,000): open trades, holdings, today's buy-day candidates, the manager's stocks, the liquid top 200, NIFTY 50
+quote_memo_s = 15         # the price book keeps a stock's row this long: every page and tile asking inside the window sees the identical price
+prices_max = 400          # most symbols one Trades prices request prices (the page asks for every holding and open trade)
+index_symbol = "NIFTY"    # NIFTY 50 in Groww's instrument list
+index_groww_symbol = "NSE-NIFTY"
+# Indices on the feed (Markets page charts): display name -> Groww trading symbol (from the index rows of instruments.json). They count against ws_max.
+indices = ["NIFTY 50", "NIFTY BANK", "NIFTY MIDCAP 100", "NIFTY SMALLCAP 100", "NIFTY IT", "NIFTY FIN SERVICE", "INDIA VIX"]
+index_symbols = {"NIFTY 50" = "NIFTY", "NIFTY BANK" = "BANKNIFTY", "NIFTY MIDCAP 100" = "NIFTYMIDCAP", "NIFTY SMALLCAP 100" = "NIFTYSMALL", "NIFTY IT" = "NIFTYIT", "NIFTY FIN SERVICE" = "FINNIFTY", "INDIA VIX" = "INDIAVIX"}
+snapshot_time = "15:20"   # IST, near-close signal snapshot (point in time)
+snapshot_latest = "15:29" # a snapshot run after this is refused (it would not be "near close" any more)
+bars_retention_days = 90  # 1-minute bars of the watchlist kept this long; catalyst day-1 bars (bars_1m_keep) and catalyst-intraday picks stay
+backfill_days = 30        # `groww-bars --backfill` reaches this far back
+bars_window_days = 30     # days per historical-candles request (Groww: 1-minute candles, 30 days a request, data from 2020)
+feed_poll_s = 5           # how often the feed process writes the latest ticks
+feed_bars = true          # the feed also builds 1-minute bars from its ticks during the session (source 'ticks'; the 15:45 candles replace them)
+feed_stale_min = 5        # Data page: during the session the feed is "stale" when its newest tick is older than this
+
+# Minute bars of every catalyst stock's day 1 (and a random liquid control on the same days), over the history Groww allows
+# (`jineeei news-minute-sync`; nightly it fetches only what is new). These stock-days are kept past bars_retention_days.
+[backfill]
+history_start = "2020-01-01"  # Groww: equity candles from 2020
+control_stocks = 8         # random liquid stocks per calendar month (seeded by the month), fetched on that month's catalyst days
+control_top = 300          # ... drawn from this many most-traded stocks (20-session traded value before the month)
+max_tries = 3              # a stock-day Groww returns nothing for is tried this many times (on different nights), then left
+nightly_max_requests = 300 # the nightly step stops after this many requests (the rest waits for the next night)
+per_min = 200              # the backfill's own pace (Groww allows 300 historical requests a minute, shared with the 15:45 bars and the dashboard)
+per_sec = 5

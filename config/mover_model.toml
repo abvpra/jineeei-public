@@ -1,0 +1,44 @@
+# The mover model, "Before the rally" (ML plan 2a-4, hub plan phase C). Spec: claude/jineeei-ml-brain-plan.md.
+# The label is the paper test's trade: buy the next open, +target before -stop on daily closes, within the horizon.
+years = 4                  # history loaded from mover_daily (one session a week is used)
+test_months = 24           # months scored out of sample (the last `held_out_months` of them are held out)
+held_out_months = 6        # chosen on nothing; read once by the gate
+min_train_weeks = 40       # labelled weeks before the first test month
+max_train_rows = 400000
+top_k = 5                  # the weekly basket judged, and the picks shown
+target = 0.10
+stop = 0.04
+
+[recipes]                  # mover_<market>_<horizon in sessions>
+mover_in_10 = { market = "IN", horizon = 10 }
+mover_us_10 = { market = "US", horizon = 10 }
+mover_in_5 = { market = "IN", horizon = 5 }
+mover_us_5 = { market = "US", horizon = 5 }
+
+[lgbm]                     # fixed, conservative (plan 2a-4)
+leaves = 31
+min_leaf = 200
+feature_fraction = 0.7
+bagging_fraction = 0.7
+lr = 0.03
+rounds = 400
+early_stop = 30
+valid_share = 0.15         # the last part of the training window, for early stopping
+
+[gate]
+min_weeks_held_out = 20
+
+[approved]                 # plan 2a-5: owner approved all four on 31 Oct 2026. Approval is only a switch: a lane shows as "approved"
+                           # (and may join Recommended) ONLY while its held-out gate passes; otherwise it stays "experimental".
+mover_in_10 = true
+mover_us_10 = true
+mover_in_5 = true
+mover_us_5 = true
+
+[challengers]              # ML step 5, part C1: tabular foundation models judged on the SAME walk-forward and the SAME verdicts
+enabled = ["tabicl", "tabpfn"]
+tabicl_rows = 20000        # training rows each fold is sampled down to (seeded, time order kept)
+tabpfn_rows = 5000         # the same cap feeds "lgbm on the same rows", the fair comparison
+seed = 11
+device = "auto"            # "auto" leaves the choice to the package; or "cpu" / "cuda"
+report_only = true         # never best, never in the ensemble, never written to signals / shadows / picks

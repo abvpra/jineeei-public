@@ -1,0 +1,92 @@
+# Stock Evaluator: thresholds for the checklist and how the 0-100 mark is made.
+# Spec: claude/jineeei-algo-evaluator.md (Project docs). Change a number here, bump `version`,
+# and every stored evaluation keeps the version it was made with.
+version = 4
+
+[hold]
+sessions = 20            # A1/A2: results inside this many sessions of the entry count as "in the hold"
+
+[mark]
+# mark = start + support*n_supports - amber*n_ambers - red*n_reds - unknown*min(n_unknown, unknown_cap), clipped 0-100.
+# Any red caps the mark at red_cap, any amber at amber_cap (so a long list of supports can't hide a warning).
+start = 70
+support = 6
+amber = 12
+red = 30
+unknown = 2
+unknown_cap = 5
+# PR C, 24 Nov 2026: KMEW, EBGNG and DELL showed 0. One price crash was counted up to four times: C1 red, E1 (made red by C1), C2 amber and G3,
+# so 70 - 30 - 30 - 12 clipped to 0 for any real crash. The checks below read the same event and count ONCE (the worst of them) in the mark;
+# the verdict and the check list still show each one.
+same_event = [["C1", "E1", "C2", "G3"]]
+# When more than this share of the decidable checks has no data (a stock with prices and little else) there is no mark at all: shown as "not evaluated", never as 0.
+max_unknown_share = 0.75
+red_cap = 39
+amber_cap = 79
+
+[results]
+fall_avg = -0.03         # B1: average results-day reaction of the last 4 at or below this
+fall_each = -0.08        # B1: ... or 2+ reactions at or below this
+weak_react = -0.05       # B2/B3: a weak reaction
+weak_volume = 2.0        # B2: ... on at least this multiple of the 20-day average volume
+recent_sessions = 20     # B2/H3: "recent" = within this many sessions
+strong_react = 0.05      # H3
+profit_growth = 0.20     # B4: profit y/y at least this ...
+revenue_growth = 0.05    # ... while revenue y/y is below this
+
+[quality]
+oneoff_share = 0.40      # B5: other income + exceptional gains at or above this share of the quarter's profit
+min_profit_growth = 0.15 # B5: profit up at least this y/y ...
+growth_from_other = 0.60 # ... and other income's growth is at least this share of the profit growth
+core_vs_loans = 0.5      # B6 (banks): net interest income growth under this fraction of loan growth
+bank_other_share = 0.25  # B6: other income above this share of operating income (net interest + other income)
+npa_rise = 0.5           # B6: gross NPA ratio up this many points y/y
+
+[cash]
+capex_multiple = 2.0     # B8: capex growth y/y more than this times operating cash flow growth y/y ...
+capex_quarters = 2       # ... in this many of the last 2 quarters (amber also if free cash flow is negative and falling)
+
+[news]
+shock_drop = -0.15       # C1: fall within shock_sessions sessions, close to close
+shock_sessions = 3
+shock_lookback = 20      # C1: the fall happened within this many sessions and hasn't been recovered
+shock_recovered = 0.10   # ... "recovered" = price back within this of the pre-fall close
+circuit_lookback = 10    # C2
+big_down_day = -0.10     # C2 for markets without circuits (and as a floor for India)
+negative_days = 30       # C3: look at filings/headlines this many days back
+negative_keywords = [
+  "compromise", "breach", "fraud", "forensic audit", "show cause", "show-cause", "sebi order",
+  "auditor resign", "resignation of auditor", "resignation of chief financial", "resignation of cfo",
+  "resignation of chief executive", "resignation of ceo", "default", "downgrad", "insolvency",
+  "raid", "penalty", "exit from", "plant shutdown", "shutdown of", "recall", "cyber", "ransomware",
+  "mozilla", "revoke", "revocation", "suspension of trading", "lock-in release", "pledge invoked",
+]
+news_neg_amber = 70      # C4: Marks news_neg at or above this
+
+[supply]
+dilution_days = 180      # D1
+recent_supply_days = 365 # D2
+promoter_sell = -1.0     # D3: promoter holding change in percentage points
+promoter_buy = 0.5       # D4
+
+[trend]
+knife_ret20 = -0.20      # E1
+overext_rsi = 75         # E3
+overext_ma200 = 0.40
+overext_year = 1.0       # price at least this much above 12 months ago (1.0 = doubled)
+cheap_score = 70         # E2/H6: P/E vs peers score at or above this
+dear_score = 20          # E4
+weak_momentum = 30       # E2: 12-1 momentum score at or below this
+leader_momentum = 90     # H4
+leader_near_high = 0.9
+
+[trade]
+min_turnover_in = 50000000     # F2: 5 crore a day
+min_turnover_us = 5000000
+gap_move = 0.08          # F3
+
+# G1: what is known about a source rule from the Movers / event studies. "below" = tested below the luck
+# band on the check period, "above" = above it, "inside" = inside it. Rules not listed fall back to
+# whether the pool's own models beat luck on history.
+[rule_verdicts]
+rebound = "below"        # Movers "Beaten down, turning up": below luck (Movers study 2026-10-18)

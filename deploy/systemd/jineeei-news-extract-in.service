@@ -1,0 +1,31 @@
+[Unit]
+Description=Jineeei news catalysts pre-open read, India (collect the latest announcements, read them with the local model)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=jineeei
+Group=jineeei
+WorkingDirectory=/opt/jineeei
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=25min
+# SIGTERM first: the run finishes the item in hand and ends "partial" (its own budget, config morning_minutes = 18, is below the 25 minutes)
+TimeoutStopSec=3min
+KillSignal=SIGTERM
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jineeei
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+# no lock: the small pre-open batch must run on time; its own time budget (config/news_catalysts.toml) ends it
+ExecStart=/opt/jineeei/.venv/bin/jineeei news-extract --market IN --morning --collect

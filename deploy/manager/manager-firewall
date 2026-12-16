@@ -1,0 +1,28 @@
+#!/bin/bash
+# Egress rules for the jmanager user: it may connect ONLY to 127.0.0.1 on the proxy port (8888) and the API port (8080); everything else from that uid is
+# logged (prefix "jmanager-drop") and dropped, IPv6 included. nftables if present, otherwise iptables with the owner match (WSL kernels without nf_tables).
+# Idempotent: run it again to reload. Run by jineeei-manager-firewall.service at boot.
+set -euo pipefail
+U=jmanager
+if command -v nft >/dev/null 2>&1 && nft list ruleset >/dev/null 2>&1; then
+  nft delete table inet jineeei_manager 2>/dev/null || true
+  nft -f /opt/jineeei-manager/jineeei-manager.nft
+  echo "nftables: table inet jineeei_manager loaded"
+elif command -v iptables >/dev/null 2>&1; then
+  for ipt in iptables ip6tables; do
+    command -v "$ipt" >/dev/null 2>&1 || continue
+    "$ipt" -D OUTPUT -m owner --uid-owner "$U" -j JMANAGER_OUT 2>/dev/null || true
+    "$ipt" -F JMANAGER_OUT 2>/dev/null || true
+    "$ipt" -X JMANAGER_OUT 2>/dev/null || true
+    "$ipt" -N JMANAGER_OUT
+    lo=127.0.0.1; [[ "$ipt" == ip6tables ]] && lo=::1
+    "$ipt" -A JMANAGER_OUT -o lo -d "$lo" -p tcp -m multiport --dports 8888,8080 -j ACCEPT
+    "$ipt" -A JMANAGER_OUT -m limit --limit 10/min -j LOG --log-prefix "jmanager-drop: " --log-level 4
+    "$ipt" -A JMANAGER_OUT -j DROP
+    "$ipt" -I OUTPUT 1 -m owner --uid-owner "$U" -j JMANAGER_OUT
+  done
+  echo "iptables: owner match chain JMANAGER_OUT loaded"
+else
+  echo "neither nft nor iptables works: the sandbox has NO egress filter. Do not enable the manager timers." >&2
+  exit 1
+fi

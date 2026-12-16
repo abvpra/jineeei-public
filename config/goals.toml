@@ -1,0 +1,55 @@
+# Goals and gates shown on the dashboard's Overview page. Edit freely; the page reloads it.
+
+[goal]
+title = "Fund the Claude subscription from trading profits"
+subscription_now_usd = 20
+subscription_target_usd = 200
+annual_return_low = 1.40     # 140% / year — stretch target (a strong fund does 20–30%)
+annual_return_high = 1.80
+capital_usd_low = 500
+capital_usd_high = 1000
+
+# Capital per market is allocated only when that market reaches Phase 3.
+[markets.IN]
+name = "India (NSE)"
+benchmark = "NIFTY 100"
+capital = 0
+currency = "INR"
+
+[markets.US]
+name = "US (NYSE/Nasdaq)"
+benchmark = "SPY"
+capital = 0
+currency = "USD"
+
+[[phases]]
+id = 0
+name = "Infra"
+gate = "10 consecutive clean trading sessions (2 weeks) of daily data"
+clean_sessions_required = 10
+
+[[phases]]
+id = 1
+name = "Backtest"
+gate = "At least 2 rules with positive out-of-sample expectancy after costs"
+
+[[phases]]
+id = 2
+name = "Paper trade"
+gate = "100+ trades per rule, profitable after costs, beats buy-and-hold"
+
+[[phases]]
+id = 3
+name = "Live small"
+gate = "Live results track paper; hard total-loss stop and kill switch in place"
+
+# What must be true before the Orders page can place anything.
+[orders]
+enabled = false
+preconditions = [
+  "Phase 2 gate passed in that market",
+  "Broker API connected (India: SEBI-compliant broker with static IP whitelisting; US: broker TBD)",
+  "Static IP host for order placement",
+  "Per-order and per-day loss limits configured",
+  "Kill switch tested",
+]

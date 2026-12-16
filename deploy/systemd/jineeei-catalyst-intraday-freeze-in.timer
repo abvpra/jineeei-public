@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei catalyst-intraday paper list freeze, India: 09:10 IST
+
+[Timer]
+OnCalendar=Mon..Fri 09:10 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+# US live prices (Trades page refresh, trades-watch-us, any US intraday paper test): Alpaca's real-time IEX feed (free plan).
+# Keys are NOT here: ALPACA_KEY_ID / ALPACA_SECRET_KEY live in /opt/jineeei/.env only.
+enabled = true            # false: the delayed feed only (the "15+ min late" label), as before
+feed = "iex"              # the free plan serves real-time data for IEX only; consolidated (sip) stays 15+ minutes behind
+max_age_min = 15          # an IEX print older than this counts as "no print": the delayed feed (15+ min) is no older than that
+quote_fallback = true     # no fresh trade: the mid of a fresh, tight IEX quote
+max_spread_pct = 0.015    # a quote wider than 1.5% of its mid is not a price
+cache_seconds = 15        # one batched call per refresh (the free plan allows 200 calls a minute)

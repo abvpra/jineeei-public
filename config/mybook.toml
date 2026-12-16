@@ -1,0 +1,199 @@
+version = 1
+# My Book: the owner's own method as five buckets. Advice only: nothing here places an order, changes an exit rule or switches a lane.
+# Each Existing holding is assigned to a bucket by the owner (My Book page or `jineeei mybook assign`).
+
+[targets]                       # target share of the book per bucket (they should add to 1; the page shows the gap)
+quality_sale = 0.35
+panic_leader = 0.20
+compounder = 0.25
+luck = 0.10
+theme = 0.10
+tolerance = 0.05                # a bucket this far (share of the book) over its target is flagged
+
+[benchmarks]                    # the indexes the book is judged against (index_daily names; US uses the SPY bars)
+IN = ["NIFTY 50", "NIFTY 500"]
+US = ["SPY"]
+windows = [21, 63, 126, 252]    # sessions for the scoreboard columns
+
+[liquidity]
+min_turnover_IN = 50000000      # 20-session average traded value (same numbers as Evaluator F2)
+min_turnover_US = 5000000
+
+[screen]
+max_candidates = 15             # candidates shown per bucket
+max_evaluate = 40               # stocks that pass the price / results filters get the full Evaluator (the slow part)
+beta_days = 252                 # sessions behind the beta
+fall_days = 21                  # "1 month" in sessions
+risk_flag_ids = ["C1", "C2", "C3", "C4", "C5", "B2", "B3", "D1"]   # company risk checks for buckets 1 and 2 (ids the Evaluator does not have are skipped)
+risk_flag_status = ["red", "amber"]
+unknown_ok = ["debt", "roe", "dividend", "growth"]   # a criterion the data cannot answer yet (not stored) does not stop a candidate; the card says so
+
+[supply]
+# Supply checks (Evaluator D1 pending dilution, D2 recent big supply, D3 promoter selling) in buckets 3 and 5 are INFO ONLY: shown as a possible add
+# window, never a caution, never a thesis break (thesis breaks there come from the business: revenue, profit, margin, order book).
+ids = ["D1", "D2", "D3"]
+mps_limit = 75.0                # India: promoters may hold at most 75% (minimum public shareholding 25%); the card shows the gap
+
+# ------------------------------------------------------------------------------------------------------------ 1. quality on sale
+[quality_sale]
+max_debt_equity = 1.0           # from mybook_facts debt_equity (not collected: type it on the stock)
+below_high = 0.20               # price at least this far under the 52-week high ...
+near_low = 0.10                 # ... or within this of the 52-week low
+explained_min = 0.5             # the market and sector must explain at least this share of the 1-month fall
+max_idio_fall = 0.05            # ... or the part they do not explain is under this
+sector_loading = 1.0            # weight of the sector's excess return in the expected move
+min_beta = 0.3
+max_beta = 2.0
+max_evaluator_reds = 0          # "Evaluator without risk reds"
+
+[quality_sale.ladder]           # first buy + up to N adds, levels fixed in advance
+levels = [-0.08, -0.15, -0.25]  # from the first buy
+max_adds = 3
+vol_ref = 0.08                  # a "normal month" (std of daily returns x sqrt(21)) these levels are meant for
+vol_min_scale = 0.75
+vol_max_scale = 1.75            # the levels widen for a more volatile stock, never beyond this
+position_cap = 0.10             # of the book
+thesis_results_min = 0.0        # a thesis check before each add: the latest quarter's revenue AND profit growth y/y not below this ...
+thesis_results_drop = 0.10      # ... and not this much weaker than the quarter before
+
+# ------------------------------------------------------------------------------------------------------------ 2. leaders in a panic
+[panic_leader]
+momentum_pct = 0.90             # 12-1 momentum rank (top decile among liquid stocks)
+min_fall = -0.20                # 1-month return at or under this
+results_growth_min = 0.10       # "last results strong": revenue and profit up this much y/y
+company_news_fall = -0.12       # history tests: a fall this far under the market's move in 3 sessions counts as company news (C1)
+signal_window = 10              # sessions after the panic in which the bounce signal can still fire
+lock_lookback = 5
+
+# ------------------------------------------------------------------------------------------------------------ 3. FD compounders
+[compounder]
+years = 2                       # window of growth consistency: the last 8 quarters against the year before (what the database holds for most stocks)
+min_yoy_quarters = 4            # year-on-year quarters needed to judge (the database holds fewer than 20 quarters for most stocks: the card says how many)
+min_consistency = 0.75          # share of quarters with revenue and profit both up y/y
+min_rev_growth = 0.08           # average year-on-year growth
+min_profit_growth = 0.10
+min_roe = 0.15                  # mybook_facts roe (a fraction)
+max_debt_equity = 0.5
+max_interest_share = 0.06       # debt proxy from stored quarters when debt / equity is not typed: finance cost / revenue over the last 4 quarters
+max_vol = 0.30                  # annualised volatility of the last 252 sessions
+dividend_years = 3              # years (of the last 5) with a dividend (IN: corporate actions)
+review_months = 12
+
+# ------------------------------------------------------------------------------------------------------------ 4. luck / penny
+[luck]
+cap_total = 0.05                # of the book
+cap_stock = 0.01
+min_turnover_IN = 2000000       # under this a stock is untradeable in practice
+min_turnover_US = 500000
+max_pledged = 0.25              # promoter shares pledged (mybook_facts pledged_pct, a fraction)
+surveillance_values = ["ASM", "GSM", "ASM-LT", "ASM-ST", "ESM"]
+loss_quarters = 2               # losses getting worse in this many quarters running
+no_averaging_down = true
+
+# ------------------------------------------------------------------------------------------------------------ 5. future themes
+[theme]
+cap_theme = 0.15                # of the book
+cap_stock = 0.07
+break_quarters = 2              # thesis break after this many negative quarters in a row
+negative_share = 0.5            # a quarter is negative for the theme when at least this share of its members' revenue is down y/y (or the owner's evidence says so)
+health_playing = 0.6            # share of members with revenue up y/y: at or over = playing out, at or under (1 - this) = not yet
+peer_news_days = 90
+peer_max = 8
+review_months = 12
+evidence_keys = ["gross_margin", "order_inflow", "export_orders"]   # owner-typed evidence per member and quarter (mybook_facts); a fall year on year is a negative quarter
+pe_history_min = 8              # stored P/E points needed for "vs own history"
+thin_turnover_IN = 5000000
+thin_turnover_US = 1000000
+
+# ------------------------------------------------------------------------------------------------------------ decision log
+[log]
+outcome_sessions = [20, 60]
+reason_min_chars = 10           # a buy / add beyond the plan needs a typed reason at least this long
+
+# ------------------------------------------------------------------------------------------------------------ history tests (buckets 1-3)
+[study]
+fit_share = 0.6                 # the first 60% of events by date choose, the last 40% check
+min_events = 30                 # no verdict below this
+random_draws = 200
+seed = 20261114
+start_back_years = 4
+horizons = [60, 120, 250]       # sessions the position is held
+cost_IN = 0.0035                # round trip
+cost_US = 0.0010
+cooldown = 20                   # sessions before the same stock can have another event
+max_events_per_day = 5          # the strongest few by fall (quality) / by momentum (panic) per day
+compounder_rebalance = 63       # a screen every quarter, hold one year
+compounder_hold = 252
+compounder_top = 20
+
+# ------------------------------------------------------------------------------------------------------------ scoreboard tiers
+[tiers]
+index_IN = "NIFTY 500"          # the index a strategy must beat (the first benchmark when this one is not stored)
+index_US = "SPY"
+margin = 0.03                   # beats the index by this much, after costs and tax (return difference over the same days)
+tax_IN = 0.20                   # share of a gain paid as tax (short-term capital gains), applied to the strategy and the index alike
+tax_US = 0.24
+cost_round_trip_IN = 0.0035     # charged on money traded in the log (book and buckets); the system rows are already after costs
+cost_round_trip_US = 0.0010
+quarters_won_min = 0.5          # "wins in most quarters": more than this share of calendar quarters ahead of the index
+min_quarters = 4                # quarters needed to judge that tier
+min_sessions = 60               # a row shorter than this has no tiers
+
+# ------------------------------------------------------------------------------------------------------------ theme radar
+[radar]
+min_members = 5                 # liquid stocks a sector / industry needs to be a theme unit
+emerging_score = 0.55           # a theme at or over this strength (with enough signals) is flagged "emerging"; "watch" from watch_score
+watch_score = 0.40
+min_signals = 3                 # signals that must be known (earnings acceleration is always one of them)
+accel_min = 0.02                # growth must have risen this much against the quarter before to count as speeding up
+min_known = 4                   # companies with two year-on-year quarters needed to judge the breadth
+accel_low = 0.30                # share of companies accelerating: 0 points at this, 1 point at accel_high
+accel_high = 0.70
+order_growth = 0.15             # an order book / inflow growing at least this much y/y counts
+inst_full = 1.5                 # points of FII + DII stake gained over two quarters (sector average) for the full score
+policy_words = ["budget", "pli", "import duty", "import curb", "import ban", "procurement", "subsidy", "scheme", "tariff", "anti-dumping", "defence acquisition", "make in india", "mandate"]
+policy_days = 90
+policy_full = 4                 # policy items in the window for the full policy score
+mention_days = 30
+mention_base_days = 90          # the baseline for mention frequency: the monthly average of the 90 days before the last 30
+mention_min = 3                 # mentions in the last 30 days before the ratio means anything
+mention_full_ratio = 2.0        # 1x = 0 points, this ratio = full
+newlist_days = 365
+raise_days = 180
+raise_words = ["qip", "rights issue", "preferential", "fund raise", "fund-raise", "ipo", "block deal", "ofs"]
+supply_full = 0.20              # share of the unit's companies with a new listing or a fund-raise for the full score
+already_run = 0.40              # a basket that already beat the index by this much in 6 months is flagged "already moved"
+member_min_mentions = 2         # keyword themes: stocks with this many mentions in 180 days are members
+member_days = 180
+max_debt_equity = 1.0
+max_members = 12
+adopt_top = 5                   # stocks one click adds
+pe_expensive_vs_peers = 1.5     # P/E over this multiple of the sector's, and over the 80th percentile of its own history = expensive
+# keyword themes the radar always watches (the owner's own are added from My Book themes)
+[radar.keyword_themes]
+Defence = ["defence", "defense", "ordnance", "missile", "naval", "shipbuilding", "drone"]
+"Electronics manufacturing (EMS)" = ["electronics manufacturing", "ems", "pcb", "semiconductor"]
+Railways = ["railway", "wagon", "locomotive", "rail "]
+"Power equipment" = ["transformer", "switchgear", "power equipment", "transmission"]
+"Premium watches" = ["watch", "timex", "titan"]
+"Leather goods" = ["leather", "tannery", "footwear"]
+[radar.weights]
+accel = 0.30
+orders = 0.15
+inst = 0.20
+policy = 0.10
+mentions = 0.15
+supply = 0.10
+[radar.study]
+step = 21                       # sessions between radar dates in the history test
+horizons = [126, 250]
+hit_excess = 0.20               # a basket that beats the index by this much over the horizon "moved"
+recognise_excess = 0.25         # price recognises a theme when its trailing 126-session basket return beats the index by this
+cooldown = 126
+random_draws = 200
+cost_IN = 0.0035
+cost_US = 0.0010
+
+[reconcile]                     # keeping the decision log in line with what the broker says you hold (Groww; INDmoney has no history feed)
+tolerance_pct = 0.5             # a holding whose log differs from the broker's quantity by less than this % (or half a share) counts as in line
+use_broker_history = true       # buys and sells found in the Groww order history after the position was first seen are added to the log, dated and priced as the broker has them

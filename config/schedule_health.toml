@@ -1,0 +1,288 @@
+# Schedule health (Data page > "Schedule health", `jineeei schedule-health`). Thresholds live here, not in code.
+
+[general]
+days = 14                      # how many days the grid and the check look back
+heartbeat_every_minutes = 15   # jineeei-heartbeat.timer; a gap bigger than gap_minutes means the machine was off
+gap_minutes = 25
+running_hang_hours = 6         # a run still "running" after this long is treated as killed
+alert_after_minutes = 15       # a missed/failed run is told on Telegram once it is this long past its grace
+# These timers fire twice a day (the second is a retry). A bad first run followed by a good retry counts as recovered, and a retry
+# that did not run after a good first run is not a miss.
+# Timers that are not jobs: the heartbeat proves the machine is on through its own table (heartbeats), it writes no job row.
+untracked_timers = ["heartbeat", "catchup", "manager-in", "manager-us", "manager-review-in", "manager-review-us", "manager-requests", "manager-size-in", "manager-size-us", "manager-retry-in", "manager-retry-us", "manager-watch-in", "manager-watch-us"]
+# catchup writes no job row: it only queues the fix chain, which is tracked as the jobs it runs. The manager's runs have their own record (manager_runs, the My Book tab).
+retry_jobs = ["in-collect", "in-process", "us-collect", "us-process"]
+
+# Minutes after the scheduled time by which a run must have started. Per job, `default` otherwise.
+[grace_minutes]
+default = 30
+in-collect = 45
+us-collect = 45
+in-process = 90
+us-process = 90
+trades-watch-in = 10
+trades-watch-us = 10
+groww-feed = 15
+groww-snapshot = 15
+groww-bars = 15
+backup = 60
+weekly = 240
+fortnightly = 480
+
+# Which market's sessions a job is expected on ("" = every day it is scheduled), and whether a problem is worth a Telegram message.
+# `session_tz` is the zone whose date picks the session (the US jobs run the next morning in India).
+[jobs.in-collect]
+market = "IN"
+critical = true
+[jobs.in-process]
+market = "IN"
+critical = true
+[jobs.us-collect]
+market = "US"
+critical = true
+session_tz = "America/New_York"
+[jobs.us-process]
+market = "US"
+critical = true
+session_tz = "America/New_York"
+[jobs.trades-watch-in]
+market = "IN"
+critical = false
+[jobs.trades-watch-us]
+market = "US"
+critical = false
+session_tz = "America/New_York"
+[jobs.trades-morning-in]
+market = "IN"
+critical = true
+[jobs.trades-morning-us]
+market = "US"
+critical = true
+session_tz = "America/New_York"
+[jobs.news-extract-in]
+market = "IN"
+critical = false
+[jobs.news-morning-in]
+market = "IN"
+critical = false
+[jobs.catalyst-intraday-freeze-in]
+market = "IN"
+critical = false
+[jobs.catalyst-intraday-score-in]
+market = "IN"
+critical = false
+[jobs.groww-feed]
+market = "IN"
+critical = false
+[jobs.groww-snapshot]
+market = "IN"
+critical = false
+[jobs.groww-bars]
+market = "IN"
+critical = false
+[jobs.manager-settle-in]
+critical = false
+[jobs.manager-settle-us]
+critical = false
+[jobs.backup]
+critical = true
+[jobs.fundamentals]
+critical = false
+[jobs.reference]
+critical = false
+[jobs.advice-scorecard]
+critical = false
+[jobs.world]
+critical = false
+[jobs.world-study]
+critical = false
+[jobs.intraday-study]
+critical = false
+[jobs.weekly]
+critical = false
+[jobs.fortnightly]
+critical = false
+
+# Jobs that run on an interval instead of a clock time: healthy when the last run started within `max_age_minutes`.
+[interval_jobs.trickle]
+max_age_minutes = 60
+
+# Steps, in the order they run. A step that fails after an earlier step in its `chain` failed is "blocked by <that step>", not "failed".
+[steps.in-collect]
+order = ["nifty100", "nse-eod", "nse-fiidii", "nse-corp-actions", "universe", "news", "business-updates", "check-gaps"]
+chain = ["nse-eod", "universe", "news", "check-gaps"]
+[steps.us-collect]
+order = ["reference", "eod", "stitch", "universe", "news", "events", "vix", "check-gaps"]
+chain = ["eod", "stitch", "universe", "news", "check-gaps"]
+[steps.in-process]
+order = ["marks", "paper", "predict-eval", "features", "pool", "mybook-screen", "mybook-radar", "observe", "signals", "baskets", "predictions", "lockups", "groww", "trades", "swing", "catalyst", "news-catalysts", "world-score"]
+chain = ["marks", "paper", "features", "pool", "signals", "trades", "swing"]
+[steps.us-process]
+order = ["marks", "paper", "predict-eval", "features", "pool", "mybook-screen", "observe", "signals", "baskets", "predictions", "lockups", "trades", "swing", "catalyst", "news-catalysts"]
+chain = ["marks", "paper", "features", "pool", "signals", "trades", "swing"]
+
+# The Sunday weekly chain (jineeei weekly): the studies run one at a time through the job runner, a failing one does not stop the next.
+[steps.weekly]
+order = ["verdicts", "mover-model", "exit-study", "eve-rally", "results-study", "research-check", "world-study", "entry-timing", "predict-eval-IN", "predict-eval-US", "market-direction", "intraday-study"]
+chain = []
+# The Saturday fortnightly chain (jineeei weekly --set fortnightly): the same, but only the studies whose last good run is 13+ days old are queued (the rest are not steps of that run).
+[steps.fortnightly]
+order = ["movers", "range-finder-study", "low-break", "pullback", "mybook-study", "mybook-radar-study", "pool-retest-IN", "pool-retest-US"]
+chain = []
+
+# Before a queued data job starts (Fix everything, What to run, the catch-up) the runner asks whether it is needed at all (needed.py): collect / process
+# are skipped when a good run already finished after the last market close and the data is in; fundamentals when the last good run is younger than this.
+[skip_check]
+enabled = true
+min_price_coverage = 0.9        # the last session's price rows must be at least this share of a normal day's
+fundamentals_max_age_days = 6   # the SEC data changes with new filings (the weekly timer is Saturday)
+
+# The dependency order the "What to run" button follows (earlier first). Names are keys of web/jobs.py JOBS.
+[run_order]
+IN = ["collect-in", "process-in"]
+US = ["collect-us", "process-us"]
+# A single failed step can be re-run alone when a job exists for it (market placeholder {m}):
+[rerun_step]
+marks = "marks"
+"predict-eval" = "predict-eval-{m}"
+pool = "pool-{m}"
+news = "news"
+"check-gaps" = "check-gaps"
+universe = "universe"
+"nse-corp-actions" = "nse-corp-actions"
+events = "us-events"
+"business-updates" = "business-updates"
+
+# Studies and weekly jobs that are run by hand or weekly: stale after this many days (the job a button runs is `job`).
+[studies.verdicts]
+stale_days = 8
+job = "verdicts"
+minutes = 10
+[studies.mover-model]
+stale_days = 8
+job = "mover-model"
+minutes = 10
+[studies.entry-timing]
+stale_days = 8
+job = "entry-timing"
+minutes = 5
+[studies.exit-study]
+stale_days = 15
+job = "exit-study"
+minutes = 5
+[studies.range-finder]
+stale_days = 16
+job = "range-finder-study"
+minutes = 3
+[studies.eve-rally]
+stale_days = 15
+job = "eve-rally"
+minutes = 5
+[studies.low-break]
+stale_days = 16
+job = "low-break"
+minutes = 3
+[studies.results-study]
+stale_days = 15
+job = "results-study"
+minutes = 5
+[studies.world-leadlag]
+stale_days = 9
+job = "world-study"
+minutes = 5
+[studies.intraday-study]
+stale_days = 8
+job = "intraday-study"
+minutes = 10
+[studies.market-direction]
+stale_days = 8
+job = "market-direction"
+minutes = 5
+[studies.predict-eval-IN]
+stale_days = 8
+job = "predict-eval-IN"
+minutes = 15
+[studies.predict-eval-US]
+stale_days = 8
+job = "predict-eval-US"
+minutes = 25
+# The fortnightly chain: each runs at least once every 14 days (the limit leaves 2 days for a late Saturday).
+[studies.movers]
+stale_days = 16
+job = "movers"
+minutes = 3
+[studies.pullback]
+stale_days = 16
+job = "pullback"
+minutes = 15
+[studies.mybook-study]
+stale_days = 16
+job = "mybook-study"
+minutes = 10
+[studies.mybook-radar-study]
+stale_days = 16
+job = "mybook-radar-study"
+minutes = 15
+[studies.pool-retest-IN]
+stale_days = 16
+job = "pool-retest-IN"
+minutes = 10
+[studies.pool-retest-US]
+stale_days = 16
+job = "pool-retest-US"
+minutes = 10
+# My Book's nightly steps (in process-in / process-us; the radar only on Mon / Wed / Fri). Their age is the newest ok step of that name in each listed job.
+[studies.mybook-screen]
+stale_days = 2
+job = "mybook-screen"
+step = "mybook-screen"
+step_jobs = ["in-process", "us-process"]
+minutes = 2
+[studies.mybook-radar]
+stale_days = 3
+job = "mybook-radar"
+step = "mybook-radar"
+step_jobs = ["in-process"]
+minutes = 2
+
+# Data freshness: the newest stored day against the last session (days of slack before it is stale).
+[freshness]
+price_slack_sessions = 0
+pool_slack_sessions = 1
+evaluator_slack_sessions = 1
+trades_slack_sessions = 1
+marks_slack_sessions = 1
+groww_max_age_hours = 36
+world_max_age_days = 5          # a world series whose newest close is older than this many days (a long holiday fits) is stale
+groww_enabled = true           # Groww sync (nightly) and, with groww.live, the live feed during the session
+
+# Each stale item names the job that produces it.
+[freshness.produced_by]
+prices = "collect-{m}"
+marks = "process-{m}"
+pool = "process-{m} (step pool)"
+evaluator = "process-{m} (step signals)"
+trades = "process-{m} (step trades)"
+groww = "process-in (step groww)"
+groww_feed = "groww-feed"
+world = "world"
+
+# Data completeness (the Data page headline, src/jineeei/completeness.py): expected vs present per item over the last `sessions` sessions of each market.
+[completeness]
+sessions = 14
+world_min_share = 0.7          # a session has world closes when at least this share of the stored series have a close that day
+fund_filing_lag_days = 50      # the latest quarter that should be filed: the last calendar quarter end older than this
+fund_quarter_slack_days = 75   # a stock has "the latest quarter" when its newest quarter ends after (that quarter end - this)
+in_row_share = 0.9             # an India day is complete with this share of the window's usual number of price rows (the US uses checks/gaps' coverage rule)
+us_events_back_days = 100      # US results dates: a stock has one within this many days back ...
+us_events_ahead_days = 120     # ... or this many ahead
+
+# Telegram
+[alerts]
+enabled = true
+morning_line = true            # "Schedule: all OK" / "N problems" added to the morning reminder
+
+# Persistent= (run a missed timer once when the machine starts again). Kept here so the review is written down; the timer files rule.
+[persistent]
+true_for = ["in-collect", "in-process", "us-collect", "us-process", "fundamentals", "reference", "backup", "advice-scorecard", "world", "weekly", "fortnightly", "manager-settle-in", "manager-settle-us"]
+false_for = ["trades-watch-in", "trades-watch-us", "trades-morning-in", "trades-morning-us", "news-extract-in", "news-morning-in", "catalyst-intraday-freeze-in", "catalyst-intraday-score-in", "groww-feed", "groww-snapshot", "groww-bars", "trickle", "heartbeat", "catchup", "manager-in", "manager-us", "manager-review-in", "manager-review-us", "manager-requests", "manager-size-in", "manager-size-us", "manager-retry-in", "manager-retry-us", "manager-watch-in", "manager-watch-us"]

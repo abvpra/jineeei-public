@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trimmed from NSE Integrated Filing XBRL (integrated_HDFCBANK_Q1FY27_consolidated); via github.com/Aman4563/finresearch (MIT). Only no-dimension duration facts used by the parser, plus one segment decoy. -->
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:in-capmkt="http://www.sebi.gov.in/xbrl/2025-05-31/in-capmkt">
+ <xbrli:context id="OneD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">X</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+ <in-capmkt:InterestEarned contextRef="OneD" decimals="-5">905753300000</in-capmkt:InterestEarned>
+ <in-capmkt:Income contextRef="OneD" decimals="-5">1331103600000</in-capmkt:Income>
+ <in-capmkt:ProfitLossForThePeriod contextRef="OneD" decimals="-5">203826900000</in-capmkt:ProfitLossForThePeriod>
+ <in-capmkt:ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates contextRef="OneD" decimals="-5">192447100000</in-capmkt:ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates>
+ <in-capmkt:BasicEarningsPerShareBeforeExtraordinaryItems contextRef="OneD" decimals="-5">12.5</in-capmkt:BasicEarningsPerShareBeforeExtraordinaryItems>
+ <in-capmkt:DilutedEarningsPerShareBeforeExtraordinaryItems contextRef="OneD" decimals="-5">12.47</in-capmkt:DilutedEarningsPerShareBeforeExtraordinaryItems>
+ <in-capmkt:BasicEarningsPerShareAfterExtraordinaryItems contextRef="OneD" decimals="-5">12.5</in-capmkt:BasicEarningsPerShareAfterExtraordinaryItems>
+ <in-capmkt:DilutedEarningsPerShareAfterExtraordinaryItems contextRef="OneD" decimals="-5">12.47</in-capmkt:DilutedEarningsPerShareAfterExtraordinaryItems>
+</xbrli:xbrl>

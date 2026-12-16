@@ -1,0 +1,18 @@
+# The catalyst lane, "Results in 10 sessions" (hub plan phase D): momentum leaders with a results date known in advance.
+# Buy the next open, hold to the close of the session BEFORE results (the exit engine's results rule), so there is no gap risk.
+window_min = 8             # sessions from the signal day to the results date (the study bought 10 sessions before)
+window_max = 12
+top_k = 5                  # picks shown / saved per run
+mom_min_pct = 0.80         # momentum leader = top fifth by 12-1 month return among the eligible mover stocks
+stop = 0.08                # the paper shadow's stop (the exit engine's usual); the target is left out of reach on purpose
+target = 0.50
+gap_min = 55               # US: a calendar date counts as confirmed only if the last 8-K 2.02 release was 55..125 days earlier
+gap_max = 125              # (a quarterly cadence); a date that does not fit the cadence is a projection, not a confirmation
+
+[approved]                 # nothing live without you: set true only after reading the lane's paper record
+catalyst_us = false
+catalyst_in = false
+
+[notes]
+us = "Results study (US): buying 10 sessions before the earnings release was above the luck band after costs (Research → Results). The paper shadow below is the live test."
+in = "No India results run-up verdict exists yet, so this lane is experimental until the India results study passes. Dates come from board-meeting notices."

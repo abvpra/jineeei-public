@@ -1,0 +1,8 @@
+# Advice scorecard (src/jineeei/research/advice_scorecard.py): what the price did after every exit advice, and what following it
+# would have done against not following it. Read-only: it never changes an advice or a rule.
+horizons = [5, 10, 20]         # sessions after the advice (the next session counts as 1)
+since_days = 365               # advice older than this is left out (0 = all)
+bars = 400                     # daily bars loaded per stock
+recent = 40                    # advice listed one by one on the page
+warn_below = 30                # the page warns while a market has fewer advice than this
+telegram_horizon = 10          # the horizon the weekly Telegram message reports (one of `horizons`)

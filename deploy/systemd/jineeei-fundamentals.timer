@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei fundamentals schedule (Saturday morning, after the week's results)
+
+[Timer]
+OnCalendar=Sat 06:30 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

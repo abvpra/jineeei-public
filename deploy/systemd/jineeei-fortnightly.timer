@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei fortnightly studies: every Saturday it queues the studies whose last good run is 13 or more days old
+
+[Timer]
+OnCalendar=Sat 13:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

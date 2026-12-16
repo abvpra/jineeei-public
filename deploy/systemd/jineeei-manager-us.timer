@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei AI manager US (trading run): 18:35 IST on market days (before the US session)
+
+[Timer]
+OnCalendar=Mon..Fri 18:35 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

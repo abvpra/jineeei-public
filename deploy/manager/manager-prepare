@@ -1,0 +1,23 @@
+#!/bin/bash
+# Root-side step 1 of a manager run (systemd ExecStartPre=+). Installed root-owned in /opt/jineeei-manager/bin/.
+# Takes ONLY the market (IN|US) and the trigger (timer|review|manual|retry). Runs the repo's `manager-run --phase prepare` as the jineeei user (kill switch, data gate,
+# run row, one-time run token) into a staging directory, then installs the files Claude Code needs into the jmanager run directory as root:jmanager 0640.
+# Nothing here gives the jmanager user a key, the .env or the repo.
+set -euo pipefail
+M="${1:?market}"; T="${2:-timer}"
+[[ "$M" == "IN" || "$M" == "US" ]] || { echo "market must be IN or US" >&2; exit 2; }
+[[ "$T" == "timer" || "$T" == "review" || "$T" == "manual" || "$T" == "retry" ]] || { echo "trigger must be timer, review, manual or retry" >&2; exit 2; }
+L="${M,,}"
+STAGE="/run/jineeei-manager/stage-$M"
+RUN="/run/jineeei-manager-$L"
+install -d -o jineeei -g jineeei -m 0700 /run/jineeei-manager "$STAGE"
+find "$STAGE" -mindepth 1 -delete
+find "$RUN" -mindepth 1 -delete 2>/dev/null || true
+cd /opt/jineeei
+runuser -u jineeei -- /opt/jineeei/.venv/bin/jineeei manager-run --market "$M" --phase prepare --run-dir "$STAGE" --exec-dir "$RUN" \
+  --trigger "$T" --home /home/jmanager
+if [[ -f "$STAGE/run.json" ]]; then
+  for f in run.json mcp.json prompt.md; do
+    install -o root -g jmanager -m 0640 "$STAGE/$f" "$RUN/$f"
+  done
+fi

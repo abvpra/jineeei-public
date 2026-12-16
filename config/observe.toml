@@ -1,0 +1,78 @@
+# Observation tracker (research/observe*.py): every stock that enters the whole pool or the Recommended top 10 is watched for
+# `sessions` sessions with no trade rules, and the paths feed the calibration, the meta model and the proposals.
+# Nothing here, and nothing the tracker finds, changes a rule: proposals go to the verdict board and wait for your approval.
+version = 1
+
+[path]
+sessions = 10                 # sessions watched after entry (the entry session, at its open, is session 1)
+up = [5, 10, 15]              # touches of +x% (a high at or over the level)
+down = [5, 8]                 # touches of -x% (a low at or under the level)
+day_marks = [5, 10]           # close at the end of session 5 and of the last session (10)
+win_up = 10                   # the label: +10% ...
+win_down = 5                  # ... reached on an earlier day than -5% (a day that reaches both counts as a loss)
+
+[cohort]
+top_n = 10                    # the Recommended top list (research/pool_eval.recommended_top) a stock must enter
+fresh_gap_sessions = 10       # a row is "fresh" when the same stock had no cohort row this many sessions before (windows do not overlap)
+baseline_per_day = 10         # random liquid stocks per entry day, the baseline the cohort is compared with
+baseline_seed = 20261113
+backfill_days = 730           # how far back `--backfill` reads stored pool entries, pool runs and weekly model ranks
+signal = "ml_ensemble"        # the models' out-of-sample weekly ranks in signals_daily that give history top-10 cohorts
+signal_models = ["ml_logistic", "ml_lgbm_shallow"]   # their score columns are kept as features when present
+
+[report]
+min_n = 20                    # a group with fewer completed rows is listed but not judged
+fresh_only = true             # distributions use fresh rows only (overlapping windows would count one move twice)
+score_bands = [0.0, 0.8, 0.9, 0.95, 1.01]       # ensemble percentile bands
+eval_bands = [0, 40, 55, 70, 101]               # Evaluator mark bands
+ret5_bins = [-1.0, -0.10, -0.05, 0.0, 0.05, 0.10, 0.15, 9.0]
+
+[widths]                      # suggested exit widths per lane and stage, from the paths (never applied)
+target_q = 0.5                # target = this quantile of the best gain (the median: half the paths got there)
+stop_q = 0.75                 # stop = this quantile of the worst drop (3 of 4 paths never fell further)
+min_n = 30
+
+[champion]                    # champion / challenger: the meta model may reorder the pool candidates in the Recommended list only when
+                              # [meta] approved = true AND its verdict was "passed" in each of the last `consecutive_weeks` weekly runs (consecutive ISO weeks)
+consecutive_weeks = 3
+top_k = 5                     # the head-to-head compares the first k stocks of each order (the old and the new order hold the same stocks, so a short head shows the difference)
+min_days = 20                 # live entry days (both orders with a fresh pick, outcome known) before the revert rule may speak
+revert_margin = 0.02          # the new order trails the old by this much win rate ...
+confidence = 0.8              # ... with this share of paired bootstrap draws on the old order's side: a revert is PROPOSED (never applied)
+reps = 300
+revert_metric = "ret10"        # the revert rule reads the mean basket return after costs (ret10) for the 2-week return objective; "win" = +10% before -5%
+revert_margin_ret = 0.005     # ... the new order trails the old by this much mean basket return (half a percentage point over the 10 sessions)
+alert = true                   # Telegram once a week while a revert is proposed
+
+[calibration]
+method = "isotonic"           # isotonic | platt
+label = "win"                 # win (+10% before -5%) | touch10 (+10% reached)
+train_share = 0.6             # older cohorts fit it, the newer ones check it
+purge_sessions = 10           # entry days this close to the split are left out (their windows reach into the check set)
+min_rows = 200
+bins = 10
+min_gain = 0.002              # the Brier score of the newer cohorts must improve by this much before it is proposed
+approved = false              # true: the Recommended page shows the recalibrated chance (display only; the order stays as it is)
+order_approved = false        # a SEPARATE switch: true (with approved) also orders the pool candidates by the recalibrated chance (never when the meta champion is in charge)
+
+[meta]                        # the meta model: pool candidates only; inputs = entry features
+objective = "returns"         # returns: regression + quantile models of the 2-week return (config/returns.toml: ret10_x or ret10), ranked by the predicted median,
+                              #          judged by the top-k basket's return after costs vs random candidates / the most volatile / the current ranking
+                              # win: the earlier +10% before -5% label (a logistic model judged on win rate)
+returns_model = "numpy"       # the cohort table is small: pure-numpy ridge and linear quantile models; "lgbm" for LightGBM (needs thousands of rows)
+min_rows = 300                # completed pool cohort rows before it is trained
+folds = 5                     # at most this many held-out blocks: expanding window, cut by ROWS (not days), fitted to the history there is (research/observe_meta.plan_folds)
+min_train_rows = 150          # a block is only predicted by a model trained on at least this many rows (behind its purge gap)
+min_test_rows = 40            # every held-out block holds at least this many rows; fewer folds are used when the history is short
+purge_sessions = 10           # train rows end this many sessions before the held-out block starts
+top_k = 3                     # picks per held-out entry day, the same for every ranking compared
+min_days = 15                 # held-out entry days (with enough rows) before a verdict is shown
+min_day_rows = 5
+margin = 0.02                 # it must beat the current ranking and the volatility baseline by this much win rate
+confidence = 0.8              # ... with this share of paired bootstrap draws on its side
+reps = 300
+model = "logistic"             # logistic (standardised, median-filled) | lgbm (shallow)
+onehot = true                 # also the 0/1 columns per source and per stage
+approved = false              # the owner's switch: nothing reorders Recommended while this is false. Easier: `jineeei observe --approve meta` / `--revoke meta` on the server (stored in the database; a console row overrides this line)
+approved_on = ""              # the date you approved it (YYYY-MM-DD): the live head-to-head counts entry days from here on (the console sets it for you)
+features = ["ensemble_pct", "agree", "voters", "p_mean", "ret5", "vol20", "eval_mark", "days_to_results", "top_rank"]

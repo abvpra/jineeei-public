@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: jineeei
+    folder: Jineeei
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

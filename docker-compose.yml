@@ -1,0 +1,49 @@
+# TimescaleDB + Grafana. Both listen on 127.0.0.1 only.
+#   Windows/WSL: open http://localhost:3000 on the same PC.
+#   Remote Linux server: ssh -L 3000:127.0.0.1:3000 you@server, then http://localhost:3000
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16   # pin a version once running
+    restart: unless-stopped
+    # Docker's default /dev/shm is 64 MB: a parallel query then dies with "could not resize shared memory segment ... No space left on device".
+    shm_size: "1g"
+    # One parallel worker per query: each worker has its own work_mem and its own shared-memory segment; on a 16 GB machine
+    # that also runs the web page and the studies, the default of 2 made a few heavy pages exhaust memory.
+    command: ["postgres", "-c", "max_parallel_workers_per_gather=1"]
+    environment:
+      POSTGRES_DB: jineeei
+      POSTGRES_USER: jineeei
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?set in .env}
+      TIMESCALEDB_TELEMETRY: "off"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jineeei -d jineeei"]
+      interval: 10s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana-oss:latest          # pin a version once running
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  pgdata:
+  grafana:

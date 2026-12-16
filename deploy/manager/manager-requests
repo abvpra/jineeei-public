@@ -1,0 +1,14 @@
+#!/bin/bash
+# Root-side starter for "Run now" (systemd: jineeei-manager-requests.timer, every minute). Installed root-owned in /opt/jineeei-manager/bin/.
+# The web server only WRITES a request row (paper only); this script asks the repo which markets have one waiting and starts the sandboxed manual
+# service for each, unless a manager run of that market is already active. It takes no arguments and gives no one a key.
+set -euo pipefail
+cd /opt/jineeei
+for M in $(runuser -u jineeei -- /opt/jineeei/.venv/bin/jineeei manager-requests); do
+  [[ "$M" == "IN" || "$M" == "US" ]] || continue
+  L="${M,,}"
+  if systemctl is-active --quiet "jineeei-manager-$L.service" "jineeei-manager-review-$L.service" "jineeei-manager-manual-$L.service"; then
+    continue
+  fi
+  systemctl start --no-block "jineeei-manager-manual-$L.service"
+done

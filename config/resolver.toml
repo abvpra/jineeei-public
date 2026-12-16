@@ -1,0 +1,43 @@
+# Advice resolver (src/jineeei/research/resolver.py): one action per stock row (SELL / SELL IF / HOLD / ADD / BUY / WAIT).
+# The holding's exit engine (thesis, or the market's policy v0 / p0 / p_hold) decides; the other engine's view is shown as information only.
+# Nothing here changes an exit rule: the thresholds of the rules themselves stay in config/exits.toml.
+version = 1
+
+[priority]               # inside an engine, the first rule in the list that has advice wins (risk / thesis break, stop, results, profit, dead money)
+v0 = ["red", "weak_quarters", "stop", "trail", "results", "exhaustion", "t1", "dead_money", "max_hold"]
+p0 = ["stop", "t1", "max_hold"]
+p_hold = ["red", "weak_quarters", "results", "t1", "exhaustion", "max_hold"]
+thesis = ["thesis_red", "thesis_incident", "thesis_quarters", "thesis_profit"]
+
+[sell_if]
+near_pct = 0.03          # a stop or trail within this share under the close turns HOLD into "SELL IF closes below X"
+
+[add]                    # ADD: a holding that is on a research list (and not Late), while it is under the weight cap
+max_weight = 0.20        # a holding may be at most this share of the value of all open trades and holdings (my default: change it here)
+above_pct = 0.01         # buy at or below the last close x (1 + this)
+min_shares = 1
+
+[tone]                   # chip colour per action
+SELL = "red"
+SELL_IF = "amber"
+REVIEW = "amber"          # a risk alert on a holding that is in no My Book bucket: look at it, no sale is advised
+HOLD = "grey"
+ADD = "green"
+BUY = "green"
+WAIT = "amber"
+
+[why]                    # the plain-words reason per advice rule (the full reason is in the popup)
+red = "The Evaluator turned red or bad news broke."
+weak_quarters = "Results were worse than a year earlier for quarters in a row."
+stop = "It closed under its stop."
+trail = "It fell back to the trailing stop."
+results = "Results are due very soon: the plan sells ahead of them."
+exhaustion = "The rise looks tired (heavy-volume reversal far above the buy)."
+t1 = "It reached the first target: take part of the profit."
+dead_money = "It has gone nowhere for too long."
+max_hold = "It has been held as long as the plan allows."
+thesis_red = "The Evaluator turned red or bad news broke: does the reason you bought still stand?"
+thesis_incident = "You noted an incident: does the reason you bought still stand?"
+thesis_quarters = "Results were worse than a year earlier for quarters in a row."
+thesis_profit = "It is back in profit, at your target."
+plan_hit = "The close is past this rule; tonight's advice will confirm it."

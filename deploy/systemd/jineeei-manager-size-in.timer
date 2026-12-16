@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei AI manager reply-size check, India: 08:15 IST, 20 minutes before the 08:35 run
+
+[Timer]
+OnCalendar=Mon..Fri 08:15 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

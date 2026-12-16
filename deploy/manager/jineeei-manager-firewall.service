@@ -1,0 +1,12 @@
+[Unit]
+Description=Jineeei manager sandbox egress filter (jmanager user: loopback proxy + API only)
+After=network-pre.target
+Before=network.target jineeei-manager-in.timer jineeei-manager-us.timer
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/jineeei-manager/bin/manager-firewall
+
+[Install]
+WantedBy=multi-user.target

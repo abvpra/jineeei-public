@@ -1,0 +1,11 @@
+[Unit]
+Description=Jineeei US data gathering (bars, news, results dates, VIX, gap check) schedule
+
+[Timer]
+OnCalendar=Tue..Sat 06:00 Asia/Kolkata
+OnCalendar=Tue..Sat 09:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

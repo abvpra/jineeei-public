@@ -1,0 +1,40 @@
+# Exit study settings (src/jineeei/research/exit_study.py). Spec: claude/jineeei-trades-spec.md section 8.
+# Same entries, different exits. The numbers of the exit rules themselves are in exits.toml.
+years = 5                      # price history used (the entries need ~1 year of warm-up before the first one)
+top = 5                        # picks per start day for each ranking
+step = 5                       # sessions between Movers start days
+cohort_horizon = 20            # Movers cohorts need this many sessions of future data
+entries_per_set = 1200         # random sample cap per entry set (keeps the run to minutes)
+hold_cap = 100                 # sessions each trade is followed; one still open is sold at that close
+fit_share = 0.6                # first 60% of the dates choose, the last 40% check
+gap_days = 60                  # calendar days dropped between the two so no trade straddles the split
+min_trades = 30                # no verdict, and no proposal, below this many trades in a period
+random_draws = 300             # random-exit draws for the luck band
+random_exit_max = 40           # a random exit happens 1..this many sessions after the entry
+signals = ["ml_ensemble"]      # signals_daily rankings used as the "Recommended" entry set
+returns_signals = ["ml_returns"]   # the 2-week return model's weekly top picks (pool_eval writes them): their own entry set, never pooled with the others
+
+[capital]                      # position size of one trade
+IN = 5000.0
+US = 50.0
+
+[p0]                           # today's paper rule
+target = 0.10
+stop = 0.05
+horizon = 20
+
+[h10]                          # the 2-week objective's exit: buy the next open, sell at the close of session 10 (no stop, no target). Compared with v0 / P_hold on the same entries.
+enabled = true
+sessions = 10
+
+[p_hold]                       # focus plan section 6: no stop; sell on the first close >= entry x (1 + gain) or at the v0 first target
+gains = [0.02, 0.05, 0.10]
+months = [3, 6, 12]            # maximum hold; one still held then is sold at the next open
+use_v0_target = true           # the v0 first target counts as an exit too when it is lower than entry x (1 + gain)
+
+[variants]                     # one change at a time from the v0 numbers
+trail_atr_mult = [2.0, 2.5, 3.0]
+t1_clamp = [[0.06, 0.12], [0.08, 0.15], [0.10, 0.20]]
+partial = [0.33, 0.5, 0.0]     # share sold at the first target; 0 = let it run
+dead_money = [7, 10, 15, 0]    # sessions; 0 = off
+max_hold = [20, 40, 60]

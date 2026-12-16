@@ -1,0 +1,11 @@
+[Unit]
+Description=Jineeei AI manager money step, India: 21:15 and 22:40 IST on market days (after the data processing and its retry)
+
+[Timer]
+OnCalendar=Mon..Fri 21:15 Asia/Kolkata
+OnCalendar=Mon..Fri 22:40 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

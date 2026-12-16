@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei Groww WebSocket: start 09:10 IST Mon-Fri (it stops itself at the close)
+
+[Timer]
+OnCalendar=Mon..Fri 09:10:00 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei AI manager India (weekly review, no orders): Sunday 13:30 IST
+
+[Timer]
+OnCalendar=Sun 13:30 Asia/Kolkata
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

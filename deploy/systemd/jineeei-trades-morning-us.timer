@@ -1,0 +1,10 @@
+[Unit]
+Description=Jineeei Trades morning reminder, US: one hour before the open (08:30 New York time)
+
+[Timer]
+OnCalendar=Mon..Fri 08:30 America/New_York
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
