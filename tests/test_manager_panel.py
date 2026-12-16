@@ -487,7 +487,7 @@ from jineeei.manager import progress as P
 from jineeei.manager.accounts import AccountError as AcctError
 from jineeei.research import paper
 
-TOKEN_SAMPLE = "v1.7.IN.1999999999.abcdef0123.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+TOKEN_SAMPLE = "v1.7.IN.1999999999.abcdef0123.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # gitleaks:allow (fake value: tests that secrets are redacted)
 
 
 def stream(*events):

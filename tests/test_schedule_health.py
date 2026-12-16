@@ -379,16 +379,16 @@ def test_the_morning_line_says_all_ok_or_counts_the_problems(db, monkeypatch):
 
 # ------------------------------------------------------------------ the run log itself
 def test_log_tail_hides_tokens_keys_and_one_time_codes():
-    raw = ("GROWW_TOTP_SECRET=JBSWY3DPEHPK3PXP token: abcd1234efgh5678 https://api.telegram.org/bot123456789:AAEhBP0av28ZZZZZZZZZZZZZZZZZZZZZZZZ/sendMessage "
+    raw = ("GROWW_TOTP_SECRET=JBSWY3DPEHPK3PXP token: abcd1234efgh5678 https://api.telegram.org/bot123456789:AAEhBP0av28ZZZZZZZZZZZZZZZZZZZZZZZZ/sendMessage "  # gitleaks:allow (fake value: tests that secrets are redacted)
            "?apikey=SECRETKEY99 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abcdefghijkl.mnopqrstuvwx password=hunter2hunter2 totp 123456")  # fmt: skip
     out = jobrun.redact(raw)
-    for secret in ("JBSWY3DPEHPK3PXP", "abcd1234efgh5678", "AAEhBP0av28Z", "SECRETKEY99", "eyJhbGciOiJIUzI1NiJ9", "hunter2hunter2", "123456"):
+    for secret in ("JBSWY3DPEHPK3PXP", "abcd1234efgh5678", "AAEhBP0av28Z", "SECRETKEY99", "eyJhbGciOiJIUzI1NiJ9", "hunter2hunter2", "123456"):  # gitleaks:allow (fake value: tests that secrets are redacted)
         assert secret not in out
     assert "sendMessage" in out and jobrun.redact("marks 2026-11-02: 2,214 stocks") == "marks 2026-11-02: 2,214 stocks"
 
 
 def test_a_failed_job_stores_its_redacted_log_tail(db):
-    jobrun._TAIL.extend(["step features started", "token=abcdef123456789 rejected"])
+    jobrun._TAIL.extend(["step features started", "token=abcdef123456789 rejected"])  # gitleaks:allow (fake value: tests that secrets are redacted)
     with pytest.raises(RuntimeError), jobrun.job("in-process"):
         raise RuntimeError("password=hunter2hunter2 refused")
     row = db.execute("SELECT status, message, log_tail FROM job_runs WHERE job = 'in-process' AND step IS NULL").fetchone()

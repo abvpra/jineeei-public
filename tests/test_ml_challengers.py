@@ -16,7 +16,7 @@ from jineeei.research import pool_eval
 from jineeei.web import services
 from jineeei.web.server import create_app
 
-TOKEN = "tpf-SECRET-4f9a1c"
+TOKEN = "tpf-SECRET-4f9a1c"  # gitleaks:allow (fake value: tests that secrets are redacted)
 
 
 def _cfg():

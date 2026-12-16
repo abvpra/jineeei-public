@@ -36,9 +36,9 @@ from jineeei.web import pricebook, trades_service
 D = dt.date
 UTC = dt.UTC
 IST = client.IST
-KEY = "gwKEY-abcdefghijklmnop-0123456789"
+KEY = "gwKEY-abcdefghijklmnop-0123456789"  # gitleaks:allow (fake value: tests that secrets are redacted)
 SECRET = pyotp.random_base32()
-TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE5MDAwMDAwMDB9.c2lnbmF0dXJlLXNlY3JldA"
+TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE5MDAwMDAwMDB9.c2lnbmF0dXJlLXNlY3JldA"  # gitleaks:allow (fake value: tests that secrets are redacted)
 
 
 # ----------------------------------------------------------------------------- fakes

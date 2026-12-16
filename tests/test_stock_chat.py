@@ -376,7 +376,7 @@ def test_the_prompt_stays_inside_the_ollama_context(mkt):
 def test_secrets_are_redacted_from_prompts_the_database_and_logs(mkt, monkeypatch, caplog):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-api03-SECRETSECRET123")
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2pw@h/db")
-    monkeypatch.setenv("SOME_TOKEN", "tok_abcdef_123456")
+    monkeypatch.setenv("SOME_TOKEN", "tok_abcdef_123456")  # gitleaks:allow (fake value: tests that secrets are redacted)
     s = "key sk-ant-api03-SECRETSECRET123 db postgresql://u:hunter2pw@h/db tok tok_abcdef_123456 Bearer abcdefghijklmnop12345 password: hunter2pw"
     out = C.redact(s)
     assert all(x not in out for x in ("SECRETSECRET", "hunter2pw", "tok_abcdef", "abcdefghijklmnop")) and out.count("[redacted]") >= 4
